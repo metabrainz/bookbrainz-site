@@ -19,25 +19,35 @@
  */
 
 import * as bootstrap from 'react-bootstrap';
-import * as utilsHelper from '../../helpers/utils';
-
+import type {EntityDiff, RevisionAuthor, RevisionChange, RevisionDetail} from '../../../common/types/revision';
+import {type WithTranslation, withTranslation} from 'react-i18next';
+import {formatDate, stringToHTMLWithLinks} from '../../helpers/utils';
 import EntityLink from '../entity-link';
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
-import PropTypes from 'prop-types';
 import React from 'react';
+import type {SiteUser} from '../../../common/types/site';
+import type {TFunction} from 'i18next';
 import _ from 'lodash';
 import {faCodeBranch} from '@fortawesome/free-solid-svg-icons';
 import request from 'superagent';
 import {transformISODateForDisplay} from '../../helpers/entity';
-import {withTranslation} from 'react-i18next';
 
 
 const {Alert, Badge, Button, Col, Form, ListGroup, Row} = bootstrap;
-const {formatDate, stringToHTMLWithLinks} = utilsHelper;
 const NOTE_ERROR_DURATION = 5000;
 
-class RevisionPage extends React.Component {
-	static formatValueList(list, isChangeADate) {
+type Props = {
+	diffs: EntityDiff[],
+	revision: RevisionDetail,
+	user?: SiteUser | null
+};
+
+type State = {
+	showNoteError: boolean
+};
+
+class RevisionPage extends React.Component<Props & WithTranslation, State> {
+	static formatValueList(list: RevisionChange['lhs'], isChangeADate: boolean) {
 		if (!list) {
 			return null;
 		}
@@ -50,8 +60,8 @@ class RevisionPage extends React.Component {
 		);
 	}
 
-	static formatChange(change) {
-		const isChangeADate = change.key.toLowerCase().match(/\bdate\b/);
+	static formatChange(change: RevisionChange) {
+		const isChangeADate = Boolean(change.key.toLowerCase().match(/\bdate\b/));
 		if (change.kind === 'N') {
 			return (
 				<tr className="table-success" key={change.key}>
@@ -93,7 +103,7 @@ class RevisionPage extends React.Component {
 		return null;
 	}
 
-	static formatDiff(diff) {
+	static formatDiff(diff: EntityDiff) {
 		const result = diff.changes.map(
 			(change) =>
 				RevisionPage.formatChange(change)
@@ -102,7 +112,7 @@ class RevisionPage extends React.Component {
 		return _.compact(result);
 	}
 
-	static getEntityDiff(diff, translate) {
+	static getEntityDiff(diff: EntityDiff, translate: TFunction) {
 		let mergeBadge = null;
 		let deleteBadge = null;
 		if (diff.isDeletion) {
@@ -148,9 +158,9 @@ class RevisionPage extends React.Component {
 		);
 	}
 
-	static formatTitle(author, translate) {
+	static formatTitle(author: RevisionAuthor, translate: TFunction) {
 		let title;
-		if (_.get(author, ['titleUnlock', 'title'], null)) {
+		if (author.titleUnlock?.title) {
 			const authorTitle = author.titleUnlock.title;
 			title = `${authorTitle.title}: ${authorTitle.description}`;
 		}
@@ -160,7 +170,7 @@ class RevisionPage extends React.Component {
 		return title;
 	}
 
-	constructor(props) {
+	constructor(props: Props & WithTranslation) {
 		super(props);
 		this.state = {
 			showNoteError: false
@@ -173,6 +183,10 @@ class RevisionPage extends React.Component {
 		clearTimeout(this.noteErrorTimeout);
 	}
 
+	noteErrorTimeout: ReturnType<typeof setTimeout> | undefined;
+
+	noteInput: HTMLTextAreaElement | null = null;
+
 	handleCloseNoteError() {
 		clearTimeout(this.noteErrorTimeout);
 		this.setState({showNoteError: false});
@@ -184,10 +198,10 @@ class RevisionPage extends React.Component {
 		this.noteErrorTimeout = setTimeout(this.handleCloseNoteError, NOTE_ERROR_DURATION);
 	}
 
-	handleSubmit(event) {
+	handleSubmit(event: React.FormEvent) {
 		event.preventDefault();
 		const data = {
-			note: this.noteInput.value
+			note: this.noteInput?.value ?? ''
 		};
 		request.post(`/revision/${this.props.revision.id}/note`)
 			.send(data)
@@ -202,7 +216,7 @@ class RevisionPage extends React.Component {
 	render() {
 		const {diffs, revision, t: translate, user} = this.props;
 		let regularDiffs = diffs;
-		let mergeDiffDivs;
+		let mergeDiffDivs: JSX.Element[] = [];
 
 		if (revision.isMerge) {
 			/**
@@ -233,7 +247,7 @@ class RevisionPage extends React.Component {
 		const editorTitle =
 			RevisionPage.formatTitle(revision.author, translate);
 
-		let revisionNotes = revision.notes.map((note) => {
+		let revisionNotes: React.ReactNode = revision.notes.map((note) => {
 			const timeCreated = formatDate(new Date(note.postedAt), true);
 			const noteAuthorTitle =
 				RevisionPage.formatTitle(note.author, translate);
@@ -260,7 +274,7 @@ class RevisionPage extends React.Component {
 			);
 		});
 
-		if (revisionNotes.length === 0) {
+		if (revision.notes.length === 0) {
 			revisionNotes = <p>{translate('pages.revision.noNotes')}</p>;
 		}
 
@@ -332,7 +346,7 @@ class RevisionPage extends React.Component {
 									as="textarea"
 									autoComplete="off"
 									ref={(ref) => this.noteInput = ref}
-									rows="6"
+									rows={6}
 								/>
 							</Form.Group>
 							<Button
@@ -350,17 +364,5 @@ class RevisionPage extends React.Component {
 		);
 	}
 }
-
-RevisionPage.displayName = 'RevisionPage';
-RevisionPage.propTypes = {
-	diffs: PropTypes.any.isRequired,
-	revision: PropTypes.any.isRequired,
-	// eslint-disable-next-line id-length
-	t: PropTypes.func.isRequired,
-	user: PropTypes.object
-};
-RevisionPage.defaultProps = {
-	user: null
-};
 
 export default withTranslation()(RevisionPage);

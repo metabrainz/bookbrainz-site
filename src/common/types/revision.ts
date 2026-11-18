@@ -24,3 +24,31 @@ export type Revision = {
 	notes?: RevisionNote[],
 	revisionId: number
 };
+
+export type RevisionChange = {
+	key: string,
+	kind: 'N' | 'E' | 'D',
+	lhs?: Array<string | number | null> | null,
+	rhs?: Array<string | number | null> | null
+};
+
+export type RevisionAuthor = EditorRef & {
+	titleUnlock?: {title: {description: string, title: string}} | null
+};
+
+export type EntityDiff = {
+	changes: RevisionChange[],
+	entity: RevisionEntity,
+	entityRevision: {dataId?: number | null, isMerge: boolean},
+	isDeletion: boolean,
+	isNew: boolean
+};
+
+// A revision with its notes and the changes it made to each entity
+export type RevisionDetail = {
+	author: RevisionAuthor,
+	createdAt: Date,
+	id: number,
+	isMerge: boolean,
+	notes: Array<{author: RevisionAuthor, content: string, id: number, postedAt: Date}>
+};
