@@ -7,6 +7,7 @@ import {getOrderedRevisions, getRevisionsPage} from './revisions';
 import type {Client} from '@elastic/elasticsearch';
 import type {ORM} from 'bookbrainz-data';
 import {getCritiqueBrainzPermission} from './external-service';
+import {getRevisionPage} from './revision';
 import {getSearchPage} from './search';
 import {getStatisticsPage} from './statistics';
 
@@ -36,7 +37,8 @@ export function createBackend({orm}: BackendDependencies) {
 		},
 		revisions: {
 			getLatest: ({size}: {size: number}) => getOrderedRevisions(0, size, orm),
-			getPage: (params: {from: number, size: number}) => getRevisionsPage(orm, params)
+			getPage: (params: {from: number, size: number}) => getRevisionsPage(orm, params),
+			getRevision: (params: {id: number}) => getRevisionPage(orm, params)
 		},
 		search: {
 			getPage: (params: Parameters<typeof getSearchPage>[1]) => getSearchPage(orm, params)

@@ -70,7 +70,7 @@ export function getEntityModelByType(orm: any, type: string): any {
  * @returns {Promise<object>} - A Promise resolving to the object with resolved values
  */
 type Unresolved<T> = {
-	[P in keyof T]: Promise<T[P]>;
+	[P in keyof T]: Promise<T[P]> | T[P];
 };
 export function makePromiseFromObject<T>(obj: Unresolved<T>): Promise<T> {
 	const keys = Object.keys(obj);
