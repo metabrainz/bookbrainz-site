@@ -17,16 +17,16 @@
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
 
-import * as baseFormatter from '../helpers/diffFormatters/base';
-import * as entityFormatter from '../helpers/diffFormatters/entity';
+import * as baseFormatter from '../../backend/diff-formatters/base';
+import * as entityFormatter from '../../backend/diff-formatters/entity';
 import * as entityRoutes from './entity/entity';
 import * as error from '../../common/helpers/error';
-import * as languageSetFormatter from '../helpers/diffFormatters/languageSet';
+import * as languageSetFormatter from '../../backend/diff-formatters/languageSet';
 import * as middleware from '../helpers/middleware';
 import * as propHelpers from '../../client/helpers/props';
-import * as publisherSetFormatter from '../helpers/diffFormatters/publisherSet';
+import * as publisherSetFormatter from '../../backend/diff-formatters/publisherSet';
 import * as releaseEventSetFormatter from
-	'../helpers/diffFormatters/releaseEventSet';
+	'../../backend/diff-formatters/releaseEventSet';
 
 import {escapeProps, generateProps} from '../helpers/props';
 
