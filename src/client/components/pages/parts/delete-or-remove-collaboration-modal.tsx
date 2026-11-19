@@ -1,16 +1,31 @@
 import * as bootstrap from 'react-bootstrap';
+import {type WithTranslation, withTranslation} from 'react-i18next';
 import {faExclamationTriangle, faTimesCircle, faTrashAlt} from '@fortawesome/free-solid-svg-icons';
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
-import PropTypes from 'prop-types';
 import React from 'react';
 import request from 'superagent';
-import {withTranslation} from 'react-i18next';
 
 
 const {Alert, Button, Modal} = bootstrap;
 
-class DeleteOrRemoveCollaborationModal extends React.Component {
-	constructor(props) {
+type Props = {
+	collection: {id: string, name: string},
+	isDelete?: boolean,
+	onCloseModal: () => void,
+	show: boolean,
+	userId: number
+};
+
+type State = {
+	error: string | null
+};
+
+class DeleteOrRemoveCollaborationModal extends React.Component<Props & WithTranslation, State> {
+	static defaultProps = {
+		isDelete: true
+	};
+
+	constructor(props: Props & WithTranslation) {
 		super(props);
 		this.state = {
 			error: null
@@ -19,6 +34,10 @@ class DeleteOrRemoveCollaborationModal extends React.Component {
 		this.handleSubmit = this.handleSubmit.bind(this);
 	}
 
+	postUrl = '';
+
+	postData: {collaboratorIds?: number[]} = {};
+
 	async handleSubmit() {
 		const {t: translate} = this.props;
 		try {
@@ -26,7 +45,7 @@ class DeleteOrRemoveCollaborationModal extends React.Component {
 			window.location.href = `/editor/${this.props.userId}/collections`;
 		}
 		catch (err) {
-			const error = err?.response?.body?.error || err?.message || err;
+			const error = err instanceof Error ? err.message : err;
 			// eslint-disable-next-line no-console
 			console.error('Failed to submit:', error);
 			this.setState({
@@ -112,20 +131,5 @@ class DeleteOrRemoveCollaborationModal extends React.Component {
 		);
 	}
 }
-
-
-DeleteOrRemoveCollaborationModal.displayName = 'DeleteOrRemoveCollaborationModal';
-DeleteOrRemoveCollaborationModal.propTypes = {
-	collection: PropTypes.object.isRequired,
-	isDelete: PropTypes.bool,
-	onCloseModal: PropTypes.func.isRequired,
-	show: PropTypes.bool.isRequired,
-	// eslint-disable-next-line id-length
-	t: PropTypes.func.isRequired,
-	userId: PropTypes.number.isRequired
-};
-DeleteOrRemoveCollaborationModal.defaultProps = {
-	isDelete: true
-};
 
 export default withTranslation()(DeleteOrRemoveCollaborationModal);
