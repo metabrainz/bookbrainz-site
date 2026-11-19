@@ -19,3 +19,21 @@ export type PublicCollection = CollectionBase & {owner: EditorRef};
 
 // A collection of an editor's collections, which the editor owns or helps with
 export type EditorCollection = CollectionBase & {isOwner: boolean};
+
+export type CollectionCollaborator = {
+	id: number | null,
+	name?: string,
+	text?: string
+};
+
+// A collection as the page of a collection and its form need it
+export type CollectionDetail = {
+	collaborators: CollectionCollaborator[],
+	description: string,
+	entityType: EntityTypeString | null,
+	id: string | null,
+	items: unknown[],
+	name: string | null,
+	ownerId: number | null,
+	public: boolean
+};
