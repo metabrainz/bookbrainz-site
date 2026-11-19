@@ -10,9 +10,9 @@ export function meta() {
 	return [{title: 'Search Results \u2013 BookBrainz'}];
 }
 
-export const loader = siteErrors(async ({context, request}: Route.LoaderArgs) => {
+export const loader = siteErrors(async ({context, url}: Route.LoaderArgs) => {
 	const {backend, user} = context.get(siteContext);
-	const {searchParams} = new URL(request.url);
+	const {searchParams} = url;
 	// A repeated parameter (?q=a&q=b) is joined with commas, as Express did when it turned the array into a string
 	const query = searchParams.getAll('q').join(',');
 	const type = searchParams.getAll('type').join(',');

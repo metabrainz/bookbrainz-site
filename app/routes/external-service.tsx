@@ -10,12 +10,12 @@ export function meta() {
 	return [{title: 'External Services \u2013 BookBrainz'}];
 }
 
-export const loader = siteErrors(async ({context, request}: Route.LoaderArgs) => {
+export const loader = siteErrors(async ({context, url}: Route.LoaderArgs) => {
 	const {backend, user} = context.get(siteContext);
 	if (!user) {
 		throw redirect('/register');
 	}
-	const {searchParams} = new URL(request.url);
+	const {searchParams} = url;
 	return {
 		alertDetails: searchParams.get('alertDetails'),
 		alertType: searchParams.get('alertType'),

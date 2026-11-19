@@ -11,11 +11,11 @@ export function meta({loaderData}: Route.MetaArgs) {
 }
 
 // The :types segment is "<entity type>-<entity type>", for example edition_group-author
-export const loader = siteErrors(async ({context, params, request}: Route.LoaderArgs) => {
+export const loader = siteErrors(async ({context, params, url}: Route.LoaderArgs) => {
 	// Split at the first hyphen, as the Express route /:type1-:type2 did; both parts must be there
 	const hyphen = params.types.indexOf('-');
 	if (hyphen < 1 || hyphen === params.types.length - 1) {
-		const {pathname, search} = new URL(request.url);
+		const {pathname, search} = url;
 		throw new NotFoundError(null, {originalUrl: `${pathname}${search}`});
 	}
 	const type1 = params.types.slice(0, hyphen);

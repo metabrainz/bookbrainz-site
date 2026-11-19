@@ -10,9 +10,9 @@ export function meta() {
 	return [{title: 'Revisions \u2013 BookBrainz'}];
 }
 
-export const loader = siteErrors(async ({context, request}: Route.LoaderArgs) => {
+export const loader = siteErrors(async ({context, url}: Route.LoaderArgs) => {
 	const {backend} = context.get(siteContext);
-	const {searchParams} = new URL(request.url);
+	const {searchParams} = url;
 	const from = intParam(searchParams, 'from', 0);
 	const size = intParam(searchParams, 'size', 20);
 	const {nextEnabled, results} = await backend.revisions.getPage({from, size});

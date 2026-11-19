@@ -14,10 +14,10 @@ export function meta() {
 	return [{title: 'Search Results \u2013 BookBrainz'}];
 }
 
-export const loader = siteErrors(async ({context, request}: Route.LoaderArgs) => {
-	requirePrivilege(PrivilegeType.ADMIN, {context, request});
+export const loader = siteErrors(async ({context, url}: Route.LoaderArgs) => {
+	requirePrivilege(PrivilegeType.ADMIN, {context, url});
 	const {backend} = context.get(siteContext);
-	const {searchParams} = new URL(request.url);
+	const {searchParams} = url;
 	const query = searchParams.get('q') ?? '';
 	const size = intParamOrDefault(searchParams, 'size', 20);
 	const from = intParamOrDefault(searchParams, 'from', 0);

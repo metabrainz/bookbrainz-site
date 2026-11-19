@@ -17,17 +17,33 @@ describe('page access', () => {
 
 	it('lets an authenticated user through', () => {
 		const context = contextFor({id: 7, name: 'editor', privs: 1}, {});
-		expect(() => requireUser({context, request: new Request('http://localhost/editor/edit')})).not.to.throw();
+		expect(() => requireUser({context, url: new URL('http://localhost/editor/edit')})).not.to.throw();
 	});
 
 	it('redirects anonymous users and saves the return URL', () => {
 		const session = {};
 		const context = contextFor(null, session);
 		let response;
-		try { requireUser({context, request: new Request('http://localhost/editor/edit?tab=profile')}); }
+		try { requireUser({context, url: new URL('http://localhost/editor/edit?tab=profile')}); }
 		catch (error) { response = error; }
 		expect(response.status).to.equal(303);
 		expect(response.headers.get('Location')).to.equal('/auth');
+		expect(session.redirectTo).to.equal('/editor/edit?tab=profile');
+	});
+
+	it('saves the page URL, not the data URL, on a client navigation', () => {
+		const session = {};
+		const context = contextFor(null, session);
+		let response;
+		try {
+			requireUser({
+				context,
+				request: new Request('http://localhost/editor/edit.data?tab=profile&_routes=routes%2Feditor%2Fedit'),
+				url: new URL('http://localhost/editor/edit?tab=profile')
+			});
+		}
+		catch (error) { response = error; }
+		expect(response.status).to.equal(303);
 		expect(session.redirectTo).to.equal('/editor/edit?tab=profile');
 	});
 });

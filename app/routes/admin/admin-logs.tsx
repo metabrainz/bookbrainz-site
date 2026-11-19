@@ -13,8 +13,8 @@ export function meta() {
 	return [{title: 'Admin Logs \u2013 BookBrainz'}];
 }
 
-export const loader = siteErrors(async ({context, request}: Route.LoaderArgs) => {
-	const {searchParams} = new URL(request.url);
+export const loader = siteErrors(async ({context, url}: Route.LoaderArgs) => {
+	const {searchParams} = url;
 	const size = intParamOrDefault(searchParams, 'size', 20);
 	const from = intParamOrDefault(searchParams, 'from', 0);
 	const {nextEnabled, results} = await context.get(siteContext).backend.admin.getLogsPage({from, size});
