@@ -32,7 +32,7 @@ export type CollectionDetail = {
 	description: string,
 	entityType: EntityTypeString | null,
 	id: string | null,
-	items: unknown[],
+	items: Array<{bbid: string}>,
 	name: string | null,
 	ownerId: number | null,
 	public: boolean

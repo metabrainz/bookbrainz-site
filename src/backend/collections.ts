@@ -3,10 +3,12 @@
  * Replace the disables with proper ORM types.
  */
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument */
+import {BadRequestError, NotFoundError} from '../common/helpers/error';
+import type {CollectionDetail, PublicCollection} from '../common/types/collection';
 import {ENTITY_TYPES, type EntityTypeString} from 'bookbrainz-data/lib/types/entity';
-import {BadRequestError} from '../common/helpers/error';
+import type {EditorRef} from '../common/types/site';
 import type {ORM} from 'bookbrainz-data';
-import type {PublicCollection} from '../common/types/collection';
+import {isValidBBID} from '../common/helpers/utils';
 
 
 /**
@@ -57,5 +59,30 @@ export async function getPublicCollectionsPage(orm: ORM, {from, size, type}: {fr
 		entityTypes: [...ENTITY_TYPES],
 		nextEnabled: collections.length > limit,
 		results: collections.slice(0, limit)
+	};
+}
+
+// The collection with the collaborators shaped as the search field of editors takes them
+export async function getCollection(orm: ORM, {id, path}: {id: string, path: string}): Promise<CollectionDetail> {
+	if (!isValidBBID(id)) {
+		throw new BadRequestError('Invalid Collection ID', {originalUrl: path});
+	}
+	const collection = await new orm.UserCollection({id})
+		.fetch({require: false, withRelated: ['collaborators.collaborator', 'items']});
+	if (!collection) {
+		throw new NotFoundError('Collection Not Found', {originalUrl: path});
+	}
+	const collectionJSON: Omit<CollectionDetail, 'collaborators'> & {collaborators: Array<{collaborator: EditorRef}>} =
+		collection.toJSON();
+	// The form gets only its fields, not the owner's or the collaborators' editor rows
+	return {
+		collaborators: collectionJSON.collaborators.map(({collaborator}) => ({id: collaborator.id, text: collaborator.name})),
+		description: collectionJSON.description,
+		entityType: collectionJSON.entityType,
+		id: collectionJSON.id,
+		items: collectionJSON.items.map(({bbid}) => ({bbid})),
+		name: collectionJSON.name,
+		ownerId: collectionJSON.ownerId,
+		public: collectionJSON.public
 	};
 }

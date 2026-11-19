@@ -1381,3 +1381,58 @@ describe('POST /collection/collectionID/collaborator/remove', () => {
 		expect(collaboratorsJSON.length).to.equal(1);
 	});
 });
+
+describe('GET /collection/:id/edit', () => {
+	const bio = 'a bio the collection form does not show';
+	let agent;
+	let collaborator;
+	let collectionId;
+	before(async () => {
+		const owner = await createEditor(123456);
+		collaborator = await createEditor();
+		await owner.save({bio}, {patch: true});
+		await collaborator.save({bio}, {patch: true});
+		agent = await chai.request.agent(app);
+		await agent.get('/cb');
+		const res = await agent.post('/collection/create/handler').send({
+			collaborators: [{id: collaborator.get('id')}],
+			description: 'some description',
+			entityType: 'Author',
+			name: 'collectionName',
+			privacy: 'public'
+		});
+		collectionId = res.body.id;
+	});
+	after(async () => {
+		agent.close();
+		await truncateEntities();
+	});
+
+	async function expectOnlyFormFields(path) {
+		const res = await agent.get(path);
+		expect(res).to.have.status(200);
+		expect(res.text).to.include(collaborator.get('name'));
+		expect(res.text).to.not.include(bio);
+	}
+
+	it('should show only the fields of the form', () => expectOnlyFormFields(`/collection/${collectionId}/edit`));
+
+	it('should send only the fields of the form as data', () => expectOnlyFormFields(`/collection/${collectionId}/edit.data`));
+
+	it('should not show the form to edit the collection of another editor', async () => {
+		const collection = await new UserCollection({entityType: 'Author', name: 'Not yours', ownerId: collaborator.get('id'), public: true})
+			.save(null, {method: 'insert'});
+		const res = await agent.get(`/collection/${collection.get('id')}/edit`);
+		expect(res).to.have.status(403);
+		expect(res.text).to.include('You do not have permission to edit/delete this collection');
+		expect(res.text).to.match(new RegExp(`following path:\\s*/${collection.get('id')}/edit<`));
+	});
+
+	it('should show the requested path when the collection to edit is unknown', async () => {
+		const id = faker.string.uuid();
+		const res = await agent.get(`/collection/${id}/edit?from=0`);
+		expect(res).to.have.status(404);
+		expect(res.text).to.include('Collection Not Found');
+		expect(res.text).to.include(`No content exists at the path requested: /collection/${id}/edit?from=0`);
+	});
+});
