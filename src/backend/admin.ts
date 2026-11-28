@@ -11,36 +11,23 @@ import {isNil} from 'lodash';
 import {searchByName} from '../common/helpers/search';
 
 
-/**
- * Fetches Admin logs for Show All Admin Logs page
- * Fetches the last 'size' number of admin logs with offset 'from'
- *
- * @param {number} from - the offset value
- * @param {number} size - no. of last logs required
- * @param {object} orm - the BookBrainz ORM, initialized during app setup
- * @returns {array} - orderedLogs
- */
-export async function getOrderedAdminLogs(from: number, size: number, orm: ORM) {
+export async function getAdminLogsPage(orm: ORM, {from, size}: {from: number, size: number}) {
+	// Fetch one more than required to know whether there is a next page
 	const logs = await new orm.AdminLog().orderBy('time', 'DESC')
 		.fetchPage({
-			limit: size,
+			limit: size + 1,
 			offset: from,
 			withRelated: ['admin', 'targetUser']
 		});
 	const adminLogs: AdminLog[] = logs.toJSON();
+	const {newResultsArray, nextEnabled} = getNextEnabledAndResultsArray(adminLogs, size);
 	// The page shows only the id and name of the admin and the editor
-	return adminLogs.map(({admin, targetUser, ...log}) => ({
+	const results = newResultsArray.map(({admin, targetUser, ...log}) => ({
 		...log,
 		admin: {id: admin.id, name: admin.name},
 		targetUser: {id: targetUser.id, name: targetUser.name}
 	}));
-}
-
-export async function getAdminLogsPage(orm: ORM, {from, size}: {from: number, size: number}) {
-	// Fetch one more than required to know whether there is a next page
-	const logs = await getOrderedAdminLogs(from, size + 1, orm);
-	const limit = Math.max(0, size);
-	return {nextEnabled: logs.length > limit, results: logs.slice(0, limit)};
+	return {nextEnabled, results};
 }
 
 export async function getEditorSearchPage(orm: ORM, {from, query, size}: {from: number, query: string, size: number}) {
