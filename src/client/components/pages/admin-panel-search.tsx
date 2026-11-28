@@ -16,13 +16,13 @@
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
 
-import React, {useCallback} from 'react';
-import {useRevalidator, useSearchParams} from 'react-router';
 import AdminPanelSearchField from './parts/admin-panel-search-field';
 import AdminPanelSearchResults from './parts/admin-panel-search-results';
 import {Card} from 'react-bootstrap';
 import type {EditorSearchResult} from '../../../common/types/search';
 import Pagination from './parts/pagination';
+import React from 'react';
+import {useRevalidator} from 'react-router';
 
 
 type Props = {
@@ -34,17 +34,7 @@ type Props = {
 };
 
 export default function AdminPanelSearchPage({from, nextEnabled, query, results, size}: Props) {
-	const [, setSearchParams] = useSearchParams();
 	const revalidator = useRevalidator();
-
-	// A new search starts again from the first page
-	const handleSearch = useCallback((newQuery: string) => {
-		setSearchParams((params) => {
-			params.set('q', newQuery);
-			params.delete('from');
-			return params;
-		});
-	}, [setSearchParams]);
 
 	return (
 		<Card>
@@ -54,10 +44,7 @@ export default function AdminPanelSearchPage({from, nextEnabled, query, results,
 			<Card.Body>
 				<div id="pageWithPagination">
 					<h3>User search</h3>
-					<AdminPanelSearchField
-						query={query}
-						onSearch={handleSearch}
-					/>
+					<AdminPanelSearchField query={query}/>
 					<AdminPanelSearchResults
 						results={results}
 						updateResultsOnPrivsChange={revalidator.revalidate}
