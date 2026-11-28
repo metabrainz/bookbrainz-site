@@ -31,3 +31,6 @@ export type SiteSession = {
 	mergeQueue?: MergeQueue | null,
 	redirectTo?: string
 };
+
+// Whether CritiqueBrainz may post the editor's reviews
+export type CritiqueBrainzPermission = 'review' | 'disable';
