@@ -96,6 +96,18 @@ describe('bbidFromBookBrainzURL', () => {
 		expect(bbidFromBookBrainzURL(url)).to.equal(BBID);
 	});
 
+	it('should return null when bookbrainz.org is only a path on another host', () => {
+		expect(bbidFromBookBrainzURL(
+			`https://example.org/bookbrainz.org/author/${BBID}`
+		)).to.equal(null);
+	});
+
+	it('should return null for a host that only ends with the same letters', () => {
+		expect(bbidFromBookBrainzURL(
+			`https://notbookbrainz.org/author/${BBID}`
+		)).to.equal(null);
+	});
+
 	it('should return null for a plain name', () => {
 		expect(bbidFromBookBrainzURL('Jane Austen')).to.equal(null);
 	});
