@@ -18,7 +18,7 @@
 
 import * as React from 'react';
 import {AdminActionType, PrivilegeTypes, getPrivilegeTitleFromBit} from '../../common/helpers/privileges-utils';
-import {AdminLogDataT} from '../../server/helpers/adminLogs';
+import type {AdminLog} from '../../common/types/admin-log';
 import {sanitize} from 'isomorphic-dompurify';
 
 
@@ -40,9 +40,9 @@ function getPrivsChanged(newPrivs: number, oldPrivs: number) {
 	return {privsAdded, privsRemoved};
 }
 
-function constructPrivsChangeStatement(logData: AdminLogDataT) {
+function constructPrivsChangeStatement(logData: AdminLog) {
 	const {newPrivs, oldPrivs, targetUserId, targetUser, adminId, admin} = logData;
-	const {privsAdded, privsRemoved} = getPrivsChanged(newPrivs, oldPrivs);
+	const {privsAdded, privsRemoved} = getPrivsChanged(newPrivs ?? 0, oldPrivs ?? 0);
 
 	let grantStatement = '';
 	if (privsAdded.length) {
@@ -98,10 +98,10 @@ function constructPrivsChangeStatement(logData: AdminLogDataT) {
 /**
  * Constructs a log statement for each administrative action for the Admin Logs Page
  * @function constructAdminLogStatement
- * @param {AdminLogDataT} logData - the data for the admin log action
+ * @param {AdminLog} logData - the data for the admin log action
  * @returns {string} A statement of the log depending upon the AdminActionType
  */
-export function constructAdminLogStatement(logData: AdminLogDataT) {
+export function constructAdminLogStatement(logData: AdminLog) {
 	if (logData.actionType === AdminActionType.CHANGE_PRIV) {
 		return constructPrivsChangeStatement(logData);
 	}

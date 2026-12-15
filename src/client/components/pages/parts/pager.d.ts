@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2023 Shivam Awasthi
+ * Copyright (C) 2026  Ansh Goyal
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -15,28 +15,25 @@
  * with this program; if not, write to the Free Software Foundation, Inc.,
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
-import * as auth from '../helpers/auth';
-import {getIntFromQueryParams, parseQuery} from '../helpers/utils';
-import express from 'express';
-import {getOrderedAdminLogs} from '../../backend/admin';
+
+import type {ReactElement, Ref} from 'react';
 
 
-const router = express.Router();
+export type PagerHandle = {
+	triggerSearch(from?: number, size?: number): void
+};
 
-// eslint-disable-next-line consistent-return
-router.get('/admin-logs', auth.isAuthenticated, async (req, res, next) => {
-	const {orm} = req.app.locals;
-	const query = parseQuery(req.url);
-	const size = getIntFromQueryParams(query, 'size', 20);
-	const from = getIntFromQueryParams(query, 'from');
+export type PagerProps<Results> = {
+	from?: number,
+	nextEnabled: boolean,
+	paginationUrl: string,
+	querySearchParams?: string,
+	ref?: Ref<PagerHandle>,
+	results?: Results,
+	searchParamsChangeCallback?: (searchParams: URLSearchParams) => void,
+	searchResultsCallback: (results: Results) => void,
+	size?: number
+};
 
-	try {
-		const orderedLogs = await getOrderedAdminLogs(from, size, orm);
-		res.json(orderedLogs);
-	}
-	catch (err) {
-		return next(err);
-	}
-});
-
-export default router;
+declare function PagerElement<Results>(props: PagerProps<Results>): ReactElement | null;
+export default PagerElement;
