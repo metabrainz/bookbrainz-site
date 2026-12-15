@@ -9,6 +9,8 @@ export default [
 	layout('routes/layouts/site.tsx', [
 		route('about', 'routes/static/about.tsx'),
 		route('admin-logs', 'routes/admin/admin-logs.tsx'),
+		route('collection/:collectionId/edit', 'routes/collection/edit.tsx'),
+		route('collection/create', 'routes/collection/create.tsx'),
 		route('collections', 'routes/browse/collections.tsx'),
 		route('contribute', 'routes/static/contribute.tsx'),
 		route('develop', 'routes/static/develop.tsx'),

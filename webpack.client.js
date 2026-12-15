@@ -20,7 +20,6 @@ const clientConfig = {
 	context: path.resolve(__dirname, 'src', 'client'),
 	entry: {
 		collection: ['./controllers/collection/collection'],
-		'collection/create': ['./controllers/collection/userCollectionForm'],
 		deletion: ['./controllers/deletion.js'],
 		preview: ['./controllers/preview.js'],
 		error: ['./controllers/error.js'],

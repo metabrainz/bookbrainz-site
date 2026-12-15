@@ -28,7 +28,6 @@ import CollectionPage from '../../client/components/pages/collection';
 import Layout from '../../client/containers/layout';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
-import UserCollectionForm from '../../client/components/forms/userCollection';
 import {addAuthorsDataToWorks} from '../../client/helpers/entity';
 import {collectionCreateOrEditHandler} from '../helpers/collectionRouteUtils';
 import express from 'express';
@@ -94,21 +93,8 @@ function getEntityRelations(entityType) {
 	return relations[entityType];
 }
 
-router.get('/create', auth.isAuthenticated, (req, res) => {
-	const props = generateProps(req, res, {});
-	const script = '/js/collection/create.js';
-	const markup = ReactDOMServer.renderToString(
-		<Layout {...propHelpers.extractLayoutProps(props)}>
-			<UserCollectionForm/>
-		</Layout>
-	);
-	res.send(target({
-		locale: res.locals.locale,
-		markup,
-		props: escapeProps(props),
-		script
-	}));
-});
+// Served by React Router
+router.get('/create', (req, res, next) => next('router'));
 router.post('/create/handler', auth.isAuthenticatedForHandler, middleware.validateCollectionParams, collectionCreateOrEditHandler);
 
 
@@ -199,27 +185,6 @@ router.get('/:collectionId/paginate', auth.isAuthenticatedForCollectionView, asy
 		log.debug(err);
 		return next(err);
 	}
-});
-
-router.get('/:collectionId/edit', auth.isAuthenticated, auth.isCollectionOwner, (req, res) => {
-	const {collection} = res.locals;
-	const props = generateProps(req, res, {
-		collection
-	});
-	const script = '/js/collection/create.js';
-	const markup = ReactDOMServer.renderToString(
-		<Layout {...propHelpers.extractLayoutProps(props)}>
-			<UserCollectionForm
-				collection={props.collection}
-			/>
-		</Layout>
-	);
-	res.send(target({
-		locale: res.locals.locale,
-		markup,
-		props: escapeProps(props),
-		script
-	}));
 });
 
 router.post(

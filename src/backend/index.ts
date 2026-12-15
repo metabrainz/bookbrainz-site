@@ -1,4 +1,5 @@
 import {getAdminLogsPage, getEditorSearchPage} from './admin';
+import {getCollection, getPublicCollectionsPage} from './collections';
 import {getGenders, getProfileEditData} from './editors';
 import {getIdentifierTypeCreateData, getIdentifierTypeEditData, getRelationshipTypeCreateData, getRelationshipTypeEditData} from './type-editors';
 import {getIdentifierTypes, getRelationshipTypesPage} from './types';
@@ -6,7 +7,6 @@ import {getOrderedRevisions, getRevisionsPage} from './revisions';
 import type {Client} from '@elastic/elasticsearch';
 import type {ORM} from 'bookbrainz-data';
 import {getCritiqueBrainzPermission} from './external-service';
-import {getPublicCollectionsPage} from './collections';
 import {getSearchPage} from './search';
 import {getStatisticsPage} from './statistics';
 
@@ -24,6 +24,7 @@ export function createBackend({orm}: BackendDependencies) {
 			searchEditors: (params: {from: number, query: string, size: number}) => getEditorSearchPage(orm, params)
 		},
 		collections: {
+			getCollection: (params: {id: string, path: string}) => getCollection(orm, params),
 			getPublicPage: (params: Parameters<typeof getPublicCollectionsPage>[1]) => getPublicCollectionsPage(orm, params)
 		},
 		editors: {
