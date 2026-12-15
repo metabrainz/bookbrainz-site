@@ -29,6 +29,7 @@ export default [
 		route('relationship-type/create', 'routes/type-editors/relationship-type-create.tsx'),
 		route('relationship-types', 'routes/types/relationship-types-matrix.tsx'),
 		route('relationship-types/:types', 'routes/types/relationship-types-list.tsx'),
+		route('revision/:id', 'routes/browse/revision.tsx'),
 		route('revisions', 'routes/browse/revisions.tsx'),
 		route('search-admin', 'routes/admin/search-admin.tsx'),
 		route('statistics', 'routes/browse/statistics.tsx')

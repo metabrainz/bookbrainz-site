@@ -8,8 +8,8 @@ import {siteErrors} from '../../errors.server';
 
 export const middleware = [requireUser];
 
-export const loader = siteErrors(({context, request}: Route.LoaderArgs) => {
-	requirePrivilege(PrivilegeType.REINDEX_SEARCH_SERVER, {context, request});
+export const loader = siteErrors(({context, url}: Route.LoaderArgs) => {
+	requirePrivilege(PrivilegeType.REINDEX_SEARCH_SERVER, {context, url});
 	return null;
 });
 

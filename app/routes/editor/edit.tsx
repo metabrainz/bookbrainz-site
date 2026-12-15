@@ -9,12 +9,12 @@ import {siteErrors} from '../../errors.server';
 
 export const middleware = [requireUser];
 
-export const loader = siteErrors(async ({context, request}: Route.LoaderArgs) => {
+export const loader = siteErrors(async ({context, url}: Route.LoaderArgs) => {
 	const {backend, user} = context.get(siteContext);
 	// requireUser has run, so there is a user
 	const data = user && await backend.editors.getProfileEditData({editorId: user.id});
 	if (!data) {
-		const {pathname, search} = new URL(request.url);
+		const {pathname, search} = url;
 		throw new NotFoundError('Editor not found', {originalUrl: `${pathname}${search}`});
 	}
 	return data;

@@ -16,6 +16,8 @@
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
 
+// TODO: type the changes between revisions and remove the disables.
+/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return */
 import * as set from './set';
 
 
@@ -39,21 +41,24 @@ function authorCreditNamesForDisplay(rhs: {names: AuthorCreditNameT[]}) {
 		.map(authorCreditNameForDisplay);
 }
 
-function formatNewAuthorCredit(change) {
+type Change = {item?: {rhs?: {position: number}}, path: Array<string | number>};
+
+function formatNewAuthorCredit(change: Change) {
 	return set.formatNewSet(change, 'Author Credit', 'names', authorCreditNamesForDisplay);
 }
 
-function formatAuthorCreditAddOrDelete(change) {
+function formatAuthorCreditAddOrDelete(change: Change) {
+	const shownPosition = (change.item?.rhs?.position ?? -1) + 1;
 	return set.formatItemAddOrDelete(
-		change, `Author Credit ${change.item?.rhs?.position + 1 || 'removed'}`, authorCreditNamesForDisplay
+		change, `Author Credit ${shownPosition || 'removed'}`, authorCreditNamesForDisplay
 	);
 }
 
-function formatAuthorCreditModified(change) {
-	return set.formatItemModified(change, `Author Credit ${change.path[2] + 1}`, ['names', 'name', 'position', 'authorBBID']);
+function formatAuthorCreditModified(change: Change) {
+	return set.formatItemModified(change, `Author Credit ${Number(change.path[2]) + 1}`, ['names', 'name', 'position', 'authorBBID']);
 }
 
-export function format(change) {
+export function format(change: Change) {
 	return set.format(
 		change, 'authorCredit', 'names',
 		formatNewAuthorCredit,
@@ -62,6 +67,6 @@ export function format(change) {
 	);
 }
 
-export function changed(change) {
+export function changed(change: Change) {
 	return set.changed(change, 'authorCredit', 'names');
 }

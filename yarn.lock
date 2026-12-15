@@ -3981,10 +3981,10 @@ body-parser@~1.20.5:
     type-is "~1.6.18"
     unpipe "~1.0.0"
 
-bookbrainz-data@5.3.1:
-  version "5.3.1"
-  resolved "https://registry.yarnpkg.com/bookbrainz-data/-/bookbrainz-data-5.3.1.tgz#13ae1f076f43f376cf1521a83e593e2d59fb0da8"
-  integrity sha512-D9NYcoJ0WudEHDBwIbRQVhsNtX705MoDM3arOfuyVgwfcVkMOPN/MiPSRojuMM6mt5/P0AAOqPEMV5ijU+N6Xw==
+bookbrainz-data@5.4.3:
+  version "5.4.3"
+  resolved "https://registry.yarnpkg.com/bookbrainz-data/-/bookbrainz-data-5.4.3.tgz#3aea3b0aea16b337c0c9a47a6a3c57984aa964bc"
+  integrity sha512-osDJSr7hmD5d6FF6VOlbnCkNHHaKcSx5NKpYGGoE1cvTMzCai0ZoLHEjlFVEuA5vkz+vuK26KVFHIouEP6Tp0Q==
   dependencies:
     "@metabrainz/bookshelf" "^1.4.0"
     bookshelf-virtuals-plugin "^1.0.0"
@@ -9695,9 +9695,9 @@ tarn@^3.0.2:
   integrity sha512-51LAVKUSZSVfI05vjPESNc5vwqqZpbXCsU+/+wxlOrUjk2SnFTt97v9ZgQrD4YmxYW1Px6w2KjaDitCfkvgxMQ==
 
 terser@^5.51.0:
-  version "5.51.2"
-  resolved "https://registry.yarnpkg.com/terser/-/terser-5.51.2.tgz#555912425a7f2ff7737425c3718fa76c7069f6ef"
-  integrity sha512-bWnjSNscmuI+GJze6ZupnHP8G/cTcsJF+bXCeQknk2SHQsgbNJnLrqiH9jZ2W4STPVXH2mDKKRX3iwPhc9Cn/Q==
+  version "5.51.4"
+  resolved "https://registry.yarnpkg.com/terser/-/terser-5.51.4.tgz#b3874fdb414054ec2cb54522fef78c6773a0fc85"
+  integrity sha512-VPi1CkDvCWLGUVIToctNBG+NdHbSXwOPjHJnQ3pdB0XknaldnI76wSkAFOGxV2ZdkzOP5d6gpQ5c58XvDghRvw==
   dependencies:
     "@jridgewell/source-map" "^0.3.3"
     acorn "^8.15.0"

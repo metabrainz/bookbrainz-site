@@ -9,9 +9,9 @@ import {siteErrors} from '../../errors.server';
 
 export const middleware = [requireUser];
 
-export const loader = siteErrors(({context, params, request}: Route.LoaderArgs) => {
-	requirePrivilege(PrivilegeType.RELATIONSHIP_TYPE_EDITOR, {context, request});
-	return context.get(siteContext).backend.typeEditors.getRelationshipTypeEditData({id: params.id, path: new URL(request.url).pathname});
+export const loader = siteErrors(({context, params, url}: Route.LoaderArgs) => {
+	requirePrivilege(PrivilegeType.RELATIONSHIP_TYPE_EDITOR, {context, url});
+	return context.get(siteContext).backend.typeEditors.getRelationshipTypeEditData({id: params.id, path: url.pathname});
 });
 
 export default function RelationshipTypeEditorRoute({loaderData}: Route.ComponentProps) {

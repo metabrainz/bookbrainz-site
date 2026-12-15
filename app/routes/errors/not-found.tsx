@@ -4,8 +4,8 @@ import {siteErrors} from '../../errors.server';
 
 
 // Renders the same "page not found" error page as the Express 404 handler
-export const loader = siteErrors(({request}: Route.LoaderArgs) => {
-	const {pathname, search} = new URL(request.url);
+export const loader = siteErrors(({url}: Route.LoaderArgs) => {
+	const {pathname, search} = url;
 	throw new NotFoundError(null, {originalUrl: `${pathname}${search}`});
 });
 

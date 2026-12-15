@@ -9,8 +9,8 @@ import {siteErrors} from '../../errors.server';
 
 export const middleware = [requireUser];
 
-export const loader = siteErrors(({context, request}: Route.LoaderArgs) => {
-	requirePrivilege(PrivilegeType.IDENTIFIER_TYPE_EDITOR, {context, request});
+export const loader = siteErrors(({context, url}: Route.LoaderArgs) => {
+	requirePrivilege(PrivilegeType.IDENTIFIER_TYPE_EDITOR, {context, url});
 	return context.get(siteContext).backend.typeEditors.getIdentifierTypeCreateData();
 });
 

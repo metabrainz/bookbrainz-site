@@ -16,13 +16,18 @@
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
 
-import {genEntityIconHTMLElement, getEntityLabel} from '../helpers/entity';
-import PropTypes from 'prop-types';
+import {type EntityIconType, genEntityIconHTMLElement} from '../helpers/entity-icon';
 import React from 'react';
 import {kebabCase as _kebabCase} from 'lodash';
+import {getEntityLabel} from '../helpers/entity';
 
 
-function EntityLink({entity, inline = false}) {
+type Props = {
+	entity: {bbid: string, type: EntityIconType},
+	inline?: boolean
+};
+
+export default function EntityLink({entity, inline = false}: Props) {
 	let bbidElement = <div className="small">({entity.bbid})</div>;
 	if (inline) {
 		bbidElement = <span className="small">({entity.bbid})</span>;
@@ -37,11 +42,3 @@ function EntityLink({entity, inline = false}) {
 		</span>
 	);
 }
-
-EntityLink.displayName = 'EntityLink';
-EntityLink.propTypes = {
-	entity: PropTypes.object.isRequired,
-	inline: PropTypes.bool
-};
-
-export default EntityLink;
