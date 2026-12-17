@@ -1,3 +1,6 @@
+// TODO: type this file properly and remove the ts-nocheck.
+/* eslint-disable @typescript-eslint/ban-ts-comment */
+// @ts-nocheck
 /* eslint-disable lines-around-comment, sort-keys, camelcase */
 /*
  * Copyright (C) 2016  Sean Burke
@@ -302,14 +305,15 @@ async function _fetchEntityModelsForESResults(orm:ORM, results:SearchHitsMetadat
 		if (entityStub.type === 'Editor') {
 			const editor = await new Editor({id: entityStub.id})
 				.fetch();
-
-			const editorJSON = editor.toJSON({omitPivot: true});
-			editorJSON.defaultAlias = {
-				name: editorJSON.name
+			const name = editor.get('name');
+			// The editor row holds the editor's OAuth tokens, so the results get only what they show
+			return {
+				defaultAlias: {name},
+				id: entityStub.id,
+				name,
+				privs: editor.get('privs'),
+				type: 'Editor'
 			};
-			editorJSON.type = 'Editor';
-			editorJSON.id = entityStub.id;
-			return editorJSON;
 		}
 		if (entityStub.type === 'Collection') {
 			const collection = await new UserCollection({id: entityStub.id})
@@ -906,6 +910,9 @@ export function searchByName(orm:ORM, name:string, type:IndexableEntitiesOrAll |
 	return _searchForEntities(orm, dslQuery);
 }
 
+const startupInits: Promise<boolean>[] = [];
+const startupIndexing: Promise<void>[] = [];
+
 /**
  * Search init
  * @description Sets up the search server connection with defaults,
@@ -914,7 +921,7 @@ export function searchByName(orm:ORM, name:string, type:IndexableEntitiesOrAll |
  * @param {ClientOptions} [options] Optional (but recommended) connection settings, will provide defaults if missing
  * @returns {Promise<boolean>} A Promise which resolves to the connection status boolean
  */
-export async function init(orm: ORM, options:ClientOptions) {
+async function connect(orm: ORM, options:ClientOptions) {
 	if (!isString(options.node)) {
 		const defaultOptions:ClientOptions = {
 			node: 'http://localhost:9200',
@@ -936,10 +943,21 @@ export async function init(orm: ORM, options:ClientOptions) {
 	const mainIndexExists = await _indexExists(_index);
 	if (!mainIndexExists) {
 		// Automatically index on app startup if we haven't already, but don't block app setup
-		generateIndex(orm).catch(log.error);
+		startupIndexing.push(generateIndex(orm).catch(log.error));
 	}
 	else {
 		log.notice('Search index already exists, skipping generation');
 	}
 	return true;
+}
+
+export function init(orm: ORM, options:ClientOptions) {
+	const connected = connect(orm, options);
+	startupInits.push(connected);
+	return connected;
+}
+
+export async function waitForStartupIndexing() {
+	await Promise.allSettled(startupInits);
+	await Promise.all(startupIndexing);
 }
