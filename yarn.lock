@@ -3981,10 +3981,10 @@ body-parser@~1.20.5:
     type-is "~1.6.18"
     unpipe "~1.0.0"
 
-bookbrainz-data@5.4.3:
-  version "5.4.3"
-  resolved "https://registry.yarnpkg.com/bookbrainz-data/-/bookbrainz-data-5.4.3.tgz#3aea3b0aea16b337c0c9a47a6a3c57984aa964bc"
-  integrity sha512-osDJSr7hmD5d6FF6VOlbnCkNHHaKcSx5NKpYGGoE1cvTMzCai0ZoLHEjlFVEuA5vkz+vuK26KVFHIouEP6Tp0Q==
+bookbrainz-data@5.5.0:
+  version "5.5.0"
+  resolved "https://registry.yarnpkg.com/bookbrainz-data/-/bookbrainz-data-5.5.0.tgz#568700b2947f13c5b00d410a19921d0535ee68e3"
+  integrity sha512-1rfHh9lKbyYwKkZW6HBhm9cr/q0AkM9hz+xyt5p4IlOhsDtdXH7GNEUxXRpo137GulQVDkSY5nYPDO9GhEQyug==
   dependencies:
     "@metabrainz/bookshelf" "^1.4.0"
     bookshelf-virtuals-plugin "^1.0.0"
