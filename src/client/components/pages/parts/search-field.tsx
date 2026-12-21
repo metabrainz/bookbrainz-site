@@ -168,6 +168,13 @@ class SearchField extends React.Component<SearchFieldProps, SearchFieldState> {
 					{genEntityIconHTMLElement('Collection')}
 					{translate('common.entityType.collection')}
 				</Dropdown.Item>
+				<Dropdown.Item
+					eventKey="area"
+					key="area"
+				>
+					{genEntityIconHTMLElement('Area')}
+					{translate('common.entityType.area')}
+				</Dropdown.Item>
 			</DropdownButton>
 		) : '';
 
