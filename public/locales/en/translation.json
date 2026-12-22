@@ -408,6 +408,7 @@
   },
   "pages": {
     "achievements": {
+      "duplicateBadge": "This badge is already in another slot. Click it there to remove it first.",
       "lockedHeading": "Locked Achievements",
       "unlockedHeading": "Unlocked Achievements",
       "unsetInstructions": "click badge to unset"

@@ -22,7 +22,7 @@ import {useTranslation} from 'react-i18next';
 
 
 const {Card, Form} = bootstrap;
-const {useState, useCallback} = React;
+const {useCallback} = React;
 
 /**
 * The Achievement interface, defining the properties of an achievement.
@@ -39,58 +39,43 @@ export type Achievement = {
 	name: string;
 	unlocked: boolean;
 };
-type AchievementForDisplay = Pick<Achievement, 'badgeUrl' | 'id' | 'name'>;
 
-const blankBadge:AchievementForDisplay = {
-	badgeUrl: '/images/blankbadge.svg',
-	id: null,
-	name: 'drag badge to set'
-};
-
-/**
- * Props for DragAndDropImage component
- * @typedef {Object} Props
- * @property {string} name - The name of the DragAndDrop component.
- * @property {Achievement} initialAchievement - The initial achievement to display in the card.
- */
 type Props = {
-  name: string;
-  initialAchievement?: Achievement;
+	achievement: Pick<Achievement, 'badgeUrl' | 'id' | 'name'> | undefined;
+	onChange: (rank: number, id: number | null) => void;
+	rank: number;
 };
 
 /**
 * A component for a drag-and-drop card that displays an achievement.
 * The card displays an image of the achievement and allows the user to drag and drop a different achievement onto it.
-* When a new achievement is dropped onto the card, it is displayed instead of the original achievement.
-* @param {Props} props - The props object containing the following:
+* The parent form validates drops across all three slots.
+* @param {Props} props - The selected badge, rank and change handler.
 * @returns {JSX.Element} A React component that displays a drag-and-drop card for an achievement.
 */
-function DragAndDrop({name, initialAchievement = blankBadge}: Props): JSX.Element {
+function DragAndDrop({achievement, onChange, rank}: Props): JSX.Element {
 	const {t: translate} = useTranslation();
-	const [achievement, setAchievement] = useState<AchievementForDisplay>(initialAchievement);
 	const handleClick = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
 		event.preventDefault();
-		setAchievement(blankBadge);
-	}, []);
+		onChange(rank, null);
+	}, [onChange, rank]);
 	const handleDragOver = useCallback((event: React.DragEvent<HTMLDivElement>) => {
 		event.preventDefault();
 	}, []);
 	const handleDrop = useCallback((event: React.DragEvent<HTMLDivElement>) => {
 		event.preventDefault();
-		let data;
+		let id: unknown;
 
 		try {
-			data = JSON.parse(event.dataTransfer.getData('text'));
+			id = JSON.parse(event.dataTransfer.getData('text'))?.id;
 		}
-		catch (error) {
+		catch {
 			return;
 		}
-		setAchievement({
-			badgeUrl: data.src,
-			id: data.id,
-			name: data.name
-		});
-	}, [setAchievement]);
+		if (typeof id === 'number') {
+			onChange(rank, id);
+		}
+	}, [onChange, rank]);
 	return (
 		<Card
 			bg="light"
@@ -101,20 +86,19 @@ function DragAndDrop({name, initialAchievement = blankBadge}: Props): JSX.Elemen
 			<Card.Img
 				className="mt-4"
 				height={100}
-				src={achievement.badgeUrl}
+				src={achievement?.badgeUrl ?? '/images/blankbadge.svg'}
 				variant="top"
 			/>
 			<Card.Body className="text-center">
 				<Form.Group>
 					<Form.Control
-						name={name}
+						name={`rank${rank}`}
 						type="hidden"
-						value={achievement.id ? achievement.id.toString() : ''}
+						value={achievement?.id ?? ''}
 					/>
 				</Form.Group>
 				<div className="h3">
-					{achievement.name === 'drag badge to set' ?
-						translate('pages.profile.dragBadgeToSet') : achievement.name}
+					{achievement?.name ?? translate('pages.profile.dragBadgeToSet')}
 				</div>
 			</Card.Body>
 		</Card>
