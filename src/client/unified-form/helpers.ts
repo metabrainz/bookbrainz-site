@@ -69,9 +69,20 @@ const initialACState = fromJS(
 const initialState = ImmutableMap({
 	aliasEditor: ImmutableMap({}),
 	annotationSection: ImmutableMap({content: ''}),
+	authorSection: ImmutableMap({
+		beginDate: '',
+		endDate: '',
+		ended: false,
+		gender: null,
+		type: null
+	}),
 	buttonBar: ImmutableMap({
 		aliasEditorVisible: false,
 		identifierEditorVisible: false
+	}),
+	editionGroupSection: ImmutableMap({
+		authorCreditEnable: true,
+		type: null
 	}),
 	editionSection: ImmutableMap({
 		authorCreditEditorVisible: false,
@@ -94,12 +105,23 @@ const initialState = ImmutableMap({
 		searchResults: [],
 		sortName: ''
 	}),
+	publisherSection: ImmutableMap({
+		beginDate: {day: '', month: '', year: ''},
+		endDate: {day: '', month: '', year: ''},
+		ended: false,
+		type: null
+	}),
 	relationshipSection: ImmutableMap({
 		canEdit: true,
 		lastRelationships: null,
 		relationshipEditorProps: null,
 		relationshipEditorVisible: false,
 		relationships: OrderedMap()
+	}),
+	seriesSection: ImmutableMap({
+		orderType: 1,
+		seriesItems: OrderedMap(),
+		seriesType: 'Work'
 	}),
 	submissionSection: ImmutableMap({
 		note: '',
