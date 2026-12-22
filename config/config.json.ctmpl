@@ -3,10 +3,18 @@
 {{- end -}}
 
 {
+	"i18n": {
+		"activeLocales": {{template "KEY" "i18n/active_locales"}}
+	},
 	"site": {
 		"proxyTrust": true,
 		"log": "error",
 		"forceExitAfterMs": 5000
+	},
+	"sentry": {
+		"dsn": "{{template "KEY" "sentry/dsn"}}",
+		"environment": "{{template "KEY" "sentry/environment"}}",
+		"tracesSampleRate": {{template "KEY" "sentry/traces_sample_rate"}}
 	},
 	"metabrainz": {
 		"clientID": "{{template "KEY" "musicbrainz/client_id"}}",

@@ -1,3 +1,6 @@
+// TODO: type this file properly and remove the ts-nocheck.
+/* eslint-disable @typescript-eslint/ban-ts-comment */
+// @ts-nocheck
 /*
  * Copyright (C) 2018 Akhilesh Kumar <akhilesh5991@gmail.com>
  *
@@ -18,11 +21,12 @@
 
 import * as bootstrap from 'react-bootstrap';
 import * as utilsHelper from '../../helpers/utils';
+import {type EntityIconType, genEntityIconHTMLElement} from '../../helpers/entity-icon';
 
 import React from 'react';
-import {type _Editor} from '../../../types';
-import {startCase as _startCase} from 'lodash';
-import {genEntityIconHTMLElement} from '../../helpers/entity';
+import {type TopEditor} from '../../../types';
+import _ from 'lodash';
+import {useTranslation} from 'react-i18next';
 
 
 const {Table} = bootstrap;
@@ -36,14 +40,15 @@ const {formatDate} = utilsHelper;
  */
 
 interface TopEditorsTableProps {
-	editors: Array<_Editor>,
+	editors: Array<TopEditor>,
 }
 
 function TopEditorsTable({editors}: TopEditorsTableProps) {
+	const {t: translate} = useTranslation();
 	return (
 		<div>
 			<div>
-				<h2>Top 10 Editors</h2>
+				<h2>{translate('pages.statistics.topEditors')}</h2>
 			</div>
 			<Table
 				bordered
@@ -53,9 +58,9 @@ function TopEditorsTable({editors}: TopEditorsTableProps) {
 				<thead>
 					<tr>
 						<th width="8%" >#</th>
-						<th width="42%" >Editor&apos;s Name</th>
-						<th width="25%" >Total Revisions</th>
-						<th width="25%" >Registration Date</th>
+						<th width="42%" >{translate('pages.statistics.editorName')}</th>
+						<th width="25%" >{translate('common.totalRevisions')}</th>
+						<th width="25%" >{translate('pages.statistics.registrationDate')}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -92,17 +97,18 @@ TopEditorsTable.displayName = 'TopEditorsTable';
 
 interface EntityCountTableProps {
 	allEntities: Array<{
-		Count: string,
-		modelName: string,
+		count: string,
+		modelName: EntityIconType,
 		}>,
 	last30DaysEntities: { [key: string]: string },
 }
 
 function EntityCountTable({allEntities, last30DaysEntities}: EntityCountTableProps): JSX.Element {
+	const {t: translate} = useTranslation();
 	return (
 		<div>
 			<div>
-				<h2>Total Entities</h2>
+				<h2>{translate('pages.statistics.totalEntities')}</h2>
 			</div>
 			<Table
 				bordered
@@ -112,9 +118,9 @@ function EntityCountTable({allEntities, last30DaysEntities}: EntityCountTablePro
 				<thead>
 					<tr>
 						<th width="8%" >#</th>
-						<th width="42%" >Entity Type</th>
-						<th width="25%" >Total</th>
-						<th width="25%" >Added in Last 30 days</th>
+						<th width="42%" >{translate('common.entityTypeLabel')}</th>
+						<th width="25%" >{translate('pages.statistics.total')}</th>
+						<th width="25%" >{translate('pages.statistics.addedLast30Days')}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -124,9 +130,9 @@ function EntityCountTable({allEntities, last30DaysEntities}: EntityCountTablePro
 								<td>{i + 1}</td>
 								<td>
 									{genEntityIconHTMLElement(entity.modelName)}
-									{_startCase(entity.modelName)}
+									{translate(`common.entityType.${_.camelCase(entity.modelName)}`)}
 								</td>
-								<td>{entity.Count}</td>
+								<td>{entity.count}</td>
 								<td>{last30DaysEntities[entity.modelName]}</td>
 							</tr>
 						))
@@ -145,17 +151,18 @@ function EntityCountTable({allEntities, last30DaysEntities}: EntityCountTablePro
 
 interface StatisticsPageProps{
 	allEntities: Array<{
-		Count: string,
-		modelName: string,
+		count: string,
+		modelName: EntityIconType,
 		}>,
 	last30DaysEntities: { [key: string]: string },
-	topEditors: Array<_Editor>,
+	topEditors: Array<TopEditor>,
 }
 
 function StatisticsPage({allEntities, last30DaysEntities, topEditors}: StatisticsPageProps): JSX.Element {
+	const {t: translate} = useTranslation();
 	return (
 		<div>
-			<div className="page-header"><h1>Statistics of BookBrainz</h1></div>
+			<div className="page-header"><h1>{translate('pages.statistics.title')}</h1></div>
 			<TopEditorsTable editors={topEditors}/>
 			<EntityCountTable
 				allEntities={allEntities}

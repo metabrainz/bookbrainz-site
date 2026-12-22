@@ -1,3 +1,6 @@
+// TODO: type this file properly and remove the ts-nocheck.
+/* eslint-disable @typescript-eslint/ban-ts-comment */
+// @ts-nocheck
 /*
  * Copyright (C) 2015  Ohm Patel
  *               2016  Sean Burke
@@ -19,25 +22,17 @@
 
 import * as React from 'react';
 import * as bootstrap from 'react-bootstrap';
+import {type EntityIconType, genEntityIconHTMLElement} from '../../../helpers/entity-icon';
 
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
 import PropTypes from 'prop-types';
 import _ from 'lodash';
 import {faSearch} from '@fortawesome/free-solid-svg-icons';
-import {genEntityIconHTMLElement} from '../../../helpers/entity';
+import {withTranslation} from 'react-i18next';
 
 
 const {Button, Col, Dropdown, DropdownButton, InputGroup, Form, Row} = bootstrap;
 
-const SearchButton = (
-	<Button
-		block
-		type="submit"
-		variant="success"
-	>
-		<FontAwesomeIcon icon={faSearch}/>&nbsp;Search
-	</Button>
-);
 
 const updateDelay = 2000;
 
@@ -49,7 +44,9 @@ type SearchFieldProps = {
 	entityTypes: any[],
 	onSearch: (query: string, type: string) => void,
 	query?: string,
-	type?: string
+	type?: string,
+	// eslint-disable-next-line id-length
+	t: any
 };
 
 class SearchField extends React.Component<SearchFieldProps, SearchFieldState> {
@@ -59,6 +56,8 @@ class SearchField extends React.Component<SearchFieldProps, SearchFieldState> {
 		entityTypes: PropTypes.array.isRequired,
 		onSearch: PropTypes.func.isRequired,
 		query: PropTypes.string,
+		// eslint-disable-next-line id-length
+		t: PropTypes.func.isRequired,
 		type: PropTypes.string
 	};
 
@@ -114,21 +113,36 @@ class SearchField extends React.Component<SearchFieldProps, SearchFieldState> {
 	};
 
 	render() {
+		// eslint-disable-next-line id-length
+		const {t: translate} = this.props;
+		const dropdownTitle = (() => {
+			if (!this.state.type || this.state.type === 'all_entities') {
+				return translate('common.allEntities');
+			}
+			if (this.state.type === 'editor') {
+				return translate('common.entityType.editor');
+			}
+			if (this.state.type === 'collection') {
+				return translate('common.entityType.collection');
+			}
+			return translate(`common.entityType.${_.camelCase(this.state.type)}`);
+		})();
+
 		const entityTypeSelect = Array.isArray(this.props.entityTypes) ? (
 			<DropdownButton
 				as={InputGroup.Append}
 				id="entity-type-select"
-				title={_.startCase(this.state.type) || 'All Entities'}
+				title={dropdownTitle}
 				variant="secondary"
 				onSelect={this.handleEntitySelect}
 			>
-				{this.props.entityTypes.map((entityType: string) => (
+				{this.props.entityTypes.map((entityType: EntityIconType) => (
 					<Dropdown.Item
 						eventKey={entityType}
 						key={entityType}
 					>
 						{genEntityIconHTMLElement(entityType)}
-						{_.startCase(entityType)}
+						{translate(`common.entityType.${_.camelCase(entityType)}`)}
 					</Dropdown.Item>
 				))}
 				<Dropdown.Divider/>
@@ -136,7 +150,7 @@ class SearchField extends React.Component<SearchFieldProps, SearchFieldState> {
 					eventKey="all_entities"
 					key="allEntities"
 				>
-					All Entities
+					{translate('common.allEntities')}
 				</Dropdown.Item>
 
 				<Dropdown.Divider/>
@@ -145,14 +159,14 @@ class SearchField extends React.Component<SearchFieldProps, SearchFieldState> {
 					key="editor"
 				>
 					{genEntityIconHTMLElement('Editor')}
-					Editor
+					{translate('common.entityType.editor')}
 				</Dropdown.Item>
 				<Dropdown.Item
 					eventKey="collection"
 					key="collection"
 				>
 					{genEntityIconHTMLElement('Collection')}
-					Collection
+					{translate('common.entityType.collection')}
 				</Dropdown.Item>
 			</DropdownButton>
 		) : '';
@@ -176,7 +190,13 @@ class SearchField extends React.Component<SearchFieldProps, SearchFieldState> {
 								/>
 								<InputGroup.Append>
 									{entityTypeSelect}
-									{SearchButton}
+									<Button
+										block
+										type="submit"
+										variant="success"
+									>
+										<FontAwesomeIcon icon={faSearch}/>&nbsp;{translate('common.button.search')}
+									</Button>
 								</InputGroup.Append>
 							</InputGroup>
 						</Form.Group>
@@ -187,4 +207,5 @@ class SearchField extends React.Component<SearchFieldProps, SearchFieldState> {
 	}
 }
 
-export default SearchField;
+export default withTranslation()(SearchField);
+

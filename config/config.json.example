@@ -1,8 +1,16 @@
 {
+	"i18n": {
+		"activeLocales": ["en"]
+	},
 	"site": {
 		"proxyTrust": true,
 		"log": "debug",
 		"forceExitAfterMs": 5000
+	},
+	"sentry": {
+		"dsn": "",
+		"environment": "development",
+		"tracesSampleRate": 0
 	},
 	"metabrainz": {
 		"clientID": null,

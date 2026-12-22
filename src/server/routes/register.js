@@ -32,6 +32,7 @@ import RegisterDetailPage from
 import _ from 'lodash';
 import express from 'express';
 import log from 'log';
+import {saveMetaBrainzToken} from '../helpers/auth';
 import target from '../templates/target';
 
 
@@ -51,7 +52,7 @@ router.get('/', (req, res) => {
 		</Layout>
 	);
 
-	return res.send(target({markup, title: 'Register'}));
+	return res.send(target({locale: res.locals.locale, markup, title: 'Register'}));
 });
 
 router.get('/details', middleware.loadGenders, (req, res) => {
@@ -85,6 +86,7 @@ router.get('/details', middleware.loadGenders, (req, res) => {
 	);
 
 	return res.send(target({
+		locale: res.locals.locale,
 		markup,
 		props: escapeProps(props),
 		script: '/js/registrationDetails.js',
@@ -114,15 +116,17 @@ router.post('/handler', async (req, res) => {
 		const editor = await new Editor({
 			cachedMetabrainzName: req.session.mbProfile.name,
 			genderId: req.body.gender,
-			metabrainzOauthAccessToken: req.session.mbProfile.metabrainzOauthAccessToken,
-			metabrainzOauthRefreshToken: req.session.mbProfile.metabrainzOauthRefreshToken,
 			metabrainzUserId: req.session.mbProfile.sub,
 			name: req.body.displayName,
 			typeId: editorType.id
 		})
 			.save();
 
+		if (req.session.mbToken) {
+			await saveMetaBrainzToken(req.app.locals.orm, editor.id, req.session.mbToken);
+		}
 		req.session.mbProfile = null;
+		req.session.mbToken = null;
 
 		const editorJSON = editor.toJSON();
 
