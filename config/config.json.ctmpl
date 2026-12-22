@@ -16,7 +16,7 @@
 		"environment": "{{template "KEY" "sentry/environment"}}",
 		"tracesSampleRate": {{template "KEY" "sentry/traces_sample_rate"}}
 	},
-	"musicbrainz": {
+	"metabrainz": {
 		"clientID": "{{template "KEY" "musicbrainz/client_id"}}",
 		"clientSecret": "{{template "KEY" "musicbrainz/client_secret"}}",
 		"callbackURL": "{{template "KEY" "musicbrainz/callback_url"}}",
