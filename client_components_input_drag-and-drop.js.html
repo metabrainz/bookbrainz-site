@@ -43,6 +43,7 @@
 
 require("core-js/modules/es.array.iterator.js");
 require("core-js/modules/es.object.get-own-property-descriptor.js");
+require("core-js/modules/es.object.to-string.js");
 require("core-js/modules/es.string.iterator.js");
 require("core-js/modules/es.weak-map.js");
 require("core-js/modules/web.dom-collections.iterator.js");
@@ -51,11 +52,8 @@ Object.defineProperty(exports, "__esModule", {
   value: true
 });
 exports.default = void 0;
-var _slicedToArray2 = _interopRequireDefault(require("@babel/runtime/helpers/slicedToArray"));
 require("core-js/modules/es.function.name.js");
 require("core-js/modules/es.object.keys.js");
-require("core-js/modules/es.object.to-string.js");
-require("core-js/modules/es.regexp.to-string.js");
 var bootstrap = _interopRequireWildcard(require("react-bootstrap"));
 var _react = _interopRequireDefault(require("react"));
 var _reactI18next = require("react-i18next");
@@ -81,8 +79,7 @@ function _interopRequireWildcard(e, t) { if (!t &amp;&amp; e &amp;&amp; e.__esMo
 
 var Card = bootstrap.Card,
   Form = bootstrap.Form;
-var useState = _react.default.useState,
-  useCallback = _react.default.useCallback;
+var useCallback = _react.default.useCallback;
 
 /**
 * The Achievement interface, defining the properties of an achievement.
@@ -92,57 +89,40 @@ var useState = _react.default.useState,
 * @property {number} id - The ID of the achievement.
 */
 
-var blankBadge = {
-  badgeUrl: '/images/blankbadge.svg',
-  id: null,
-  name: 'drag badge to set'
-};
-
-/**
- * Props for DragAndDropImage component
- * @typedef {Object} Props
- * @property {string} name - The name of the DragAndDrop component.
- * @property {Achievement} initialAchievement - The initial achievement to display in the card.
- */
-
 /**
 * A component for a drag-and-drop card that displays an achievement.
 * The card displays an image of the achievement and allows the user to drag and drop a different achievement onto it.
-* When a new achievement is dropped onto the card, it is displayed instead of the original achievement.
-* @param {Props} props - The props object containing the following:
+* The parent form validates drops across all three slots.
+* @param {Props} props - The selected badge, rank and change handler.
 * @returns {JSX.Element} A React component that displays a drag-and-drop card for an achievement.
 */
 function DragAndDrop(_ref) {
-  var name = _ref.name,
-    _ref$initialAchieveme = _ref.initialAchievement,
-    initialAchievement = _ref$initialAchieveme === void 0 ? blankBadge : _ref$initialAchieveme;
+  var _achievement$badgeUrl, _achievement$id, _achievement$name;
+  var achievement = _ref.achievement,
+    onChange = _ref.onChange,
+    rank = _ref.rank;
   var _useTranslation = (0, _reactI18next.useTranslation)(),
     translate = _useTranslation.t;
-  var _useState = useState(initialAchievement),
-    _useState2 = (0, _slicedToArray2.default)(_useState, 2),
-    achievement = _useState2[0],
-    setAchievement = _useState2[1];
   var handleClick = useCallback(function (event) {
     event.preventDefault();
-    setAchievement(blankBadge);
-  }, []);
+    onChange(rank, null);
+  }, [onChange, rank]);
   var handleDragOver = useCallback(function (event) {
     event.preventDefault();
   }, []);
   var handleDrop = useCallback(function (event) {
     event.preventDefault();
-    var data;
+    var id;
     try {
-      data = JSON.parse(event.dataTransfer.getData('text'));
-    } catch (error) {
+      var _JSON$parse;
+      id = (_JSON$parse = JSON.parse(event.dataTransfer.getData('text'))) === null || _JSON$parse === void 0 ? void 0 : _JSON$parse.id;
+    } catch (_unused) {
       return;
     }
-    setAchievement({
-      badgeUrl: data.src,
-      id: data.id,
-      name: data.name
-    });
-  }, [setAchievement]);
+    if (typeof id === 'number') {
+      onChange(rank, id);
+    }
+  }, [onChange, rank]);
   return /*#__PURE__*/_react.default.createElement(Card, {
     bg: "light",
     onClick: handleClick,
@@ -151,17 +131,17 @@ function DragAndDrop(_ref) {
   }, /*#__PURE__*/_react.default.createElement(Card.Img, {
     className: "mt-4",
     height: 100,
-    src: achievement.badgeUrl,
+    src: (_achievement$badgeUrl = achievement === null || achievement === void 0 ? void 0 : achievement.badgeUrl) !== null &amp;&amp; _achievement$badgeUrl !== void 0 ? _achievement$badgeUrl : '/images/blankbadge.svg',
     variant: "top"
   }), /*#__PURE__*/_react.default.createElement(Card.Body, {
     className: "text-center"
   }, /*#__PURE__*/_react.default.createElement(Form.Group, null, /*#__PURE__*/_react.default.createElement(Form.Control, {
-    name: name,
+    name: "rank".concat(rank),
     type: "hidden",
-    value: achievement.id ? achievement.id.toString() : ''
+    value: (_achievement$id = achievement === null || achievement === void 0 ? void 0 : achievement.id) !== null &amp;&amp; _achievement$id !== void 0 ? _achievement$id : ''
   })), /*#__PURE__*/_react.default.createElement("div", {
     className: "h3"
-  }, achievement.name === 'drag badge to set' ? translate('pages.profile.dragBadgeToSet') : achievement.name)));
+  }, (_achievement$name = achievement === null || achievement === void 0 ? void 0 : achievement.name) !== null &amp;&amp; _achievement$name !== void 0 ? _achievement$name : translate('pages.profile.dragBadgeToSet'))));
 }
 DragAndDrop.displayName = 'DragAndDrop';
 var _default = exports.default = DragAndDrop;
@@ -177,7 +157,7 @@ var _default = exports.default = DragAndDrop;
 <br class="clear">
 
 <footer>
-    Generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.7</a> on Tue Dec 22 2026 13:00:05 GMT+0000 (Coordinated Universal Time) using the Minami theme.
+    Generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.7</a> on Tue Dec 22 2026 13:41:31 GMT+0000 (Coordinated Universal Time) using the Minami theme.
 </footer>
 
 <script>prettyPrint();</script>

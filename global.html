@@ -542,7 +542,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="client_components_pages_parts_editor-achievements.js.html">client/components/pages/parts/editor-achievements.js</a>, <a href="client_components_pages_parts_editor-achievements.js.html#line59">line 59</a>
+        <a href="client_components_pages_parts_editor-achievements.js.html">client/components/pages/parts/editor-achievements.js</a>, <a href="client_components_pages_parts_editor-achievements.js.html#line70">line 70</a>
     </li></ul></dd>
     
 
@@ -18869,7 +18869,7 @@ section of entity editing forms.
 <div class="description">
     A component for a drag-and-drop card that displays an achievement.
 The card displays an image of the achievement and allows the user to drag and drop a different achievement onto it.
-When a new achievement is dropped onto the card, it is displayed instead of the original achievement.
+The parent form validates drops across all three slots.
 </div>
 
 
@@ -18905,7 +18905,7 @@ When a new achievement is dropped onto the card, it is displayed instead of the 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="client_components_input_drag-and-drop.js.html">client/components/input/drag-and-drop.js</a>, <a href="client_components_input_drag-and-drop.js.html#line74">line 74</a>
+        <a href="client_components_input_drag-and-drop.js.html">client/components/input/drag-and-drop.js</a>, <a href="client_components_input_drag-and-drop.js.html#line58">line 58</a>
     </li></ul></dd>
     
 
@@ -18966,7 +18966,7 @@ When a new achievement is dropped onto the card, it is displayed instead of the 
             
 
             <td class="description last">
-                The props object containing the following:
+                The selected badge, rank and change handler.
                 
             </td>
         </tr>
@@ -51506,174 +51506,6 @@ rendered as a modular section within the entity editor.
         
                 
 <div class="section-members">
-<h4 class="name" id="blankBadge">blankBadge</h4>
-
-
-
-
-<div class="description">
-    The Achievement interface, defining the properties of an achievement.
-</div>
-
-
-
-
-
-    <h5 class="subsection-title">Properties:</h5>
-
-    
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>name</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><code>string</code></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last">The name of the achievement.</td>
-        </tr>
-
-        
-
-    
-
-        <tr>
-            
-                <td class="name"><code>badgeUrl</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><code>string</code></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last">The source URL of the achievement's badge image.</td>
-        </tr>
-
-        
-
-    
-
-        <tr>
-            
-                <td class="name"><code>id</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><code>number</code></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last">The ID of the achievement.</td>
-        </tr>
-
-        
-
-    
-    </tbody>
-</table>
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="client_components_input_drag-and-drop.js.html">client/components/input/drag-and-drop.js</a>, <a href="client_components_input_drag-and-drop.js.html#line54">line 54</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-</div>
-
-            
-                
-<div class="section-members">
 <h4 class="name" id="EntityInRelationship">EntityInRelationship</h4>
 
 
@@ -52395,159 +52227,6 @@ rendered as a modular section within the entity editor.
             
                 
 <div class="section-members">
-<h4 class="name" id="Props">Props</h4>
-
-
-
-
-<div class="description">
-    Props for DragAndDropImage component
-</div>
-
-
-
-
-
-    <h5 class="subsection-title">Properties:</h5>
-
-    
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>name</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><code>string</code></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last">The name of the DragAndDrop component.</td>
-        </tr>
-
-        
-
-    
-
-        <tr>
-            
-                <td class="name"><code>initialAchievement</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><code>Achievement</code></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last">The initial achievement to display in the card.</td>
-        </tr>
-
-        
-
-    
-    </tbody>
-</table>
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="client_components_input_drag-and-drop.js.html">client/components/input/drag-and-drop.js</a>, <a href="client_components_input_drag-and-drop.js.html#line60">line 60</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type"><code>Object</code></span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-</div>
-
-            
-                
-<div class="section-members">
 <h4 class="name" id="Relationship">Relationship</h4>
 
 
@@ -53083,7 +52762,7 @@ rendered as a modular section within the entity editor.
 <br class="clear">
 
 <footer>
-    Generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.7</a> on Tue Dec 22 2026 13:00:05 GMT+0000 (Coordinated Universal Time) using the Minami theme.
+    Generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.7</a> on Tue Dec 22 2026 13:41:32 GMT+0000 (Coordinated Universal Time) using the Minami theme.
 </footer>
 
 <script>prettyPrint();</script>

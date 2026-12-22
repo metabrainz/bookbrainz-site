@@ -41,8 +41,11 @@
         <article>
             <pre class="prettyprint source linenums"><code>"use strict";
 
-require("core-js/modules/es.array.iterator.js");
+require("core-js/modules/es.symbol.js");
+require("core-js/modules/es.array.filter.js");
 require("core-js/modules/es.object.get-own-property-descriptor.js");
+require("core-js/modules/es.object.get-own-property-descriptors.js");
+require("core-js/modules/es.object.keys.js");
 require("core-js/modules/es.reflect.construct.js");
 require("core-js/modules/es.string.iterator.js");
 require("core-js/modules/es.weak-map.js");
@@ -53,6 +56,10 @@ Object.defineProperty(exports, "__esModule", {
 });
 exports.default = void 0;
 require("core-js/modules/es.array.concat.js");
+require("core-js/modules/es.array.find.js");
+require("core-js/modules/es.array.iterator.js");
+require("core-js/modules/es.array.map.js");
+require("core-js/modules/es.object.from-entries.js");
 require("core-js/modules/es.object.to-string.js");
 require("core-js/modules/web.dom-collections.for-each.js");
 var _slicedToArray2 = _interopRequireDefault(require("@babel/runtime/helpers/slicedToArray"));
@@ -61,6 +68,7 @@ var _createClass2 = _interopRequireDefault(require("@babel/runtime/helpers/creat
 var _possibleConstructorReturn2 = _interopRequireDefault(require("@babel/runtime/helpers/possibleConstructorReturn"));
 var _getPrototypeOf2 = _interopRequireDefault(require("@babel/runtime/helpers/getPrototypeOf"));
 var _inherits2 = _interopRequireDefault(require("@babel/runtime/helpers/inherits"));
+var _defineProperty2 = _interopRequireDefault(require("@babel/runtime/helpers/defineProperty"));
 var bootstrap = _interopRequireWildcard(require("react-bootstrap"));
 var _achievement = _interopRequireDefault(require("../../forms/parts/achievement"));
 var _dragAndDrop = _interopRequireDefault(require("../../input/drag-and-drop"));
@@ -69,6 +77,8 @@ var _react = _interopRequireDefault(require("react"));
 var _reactI18next = require("react-i18next");
 var cache;
 function _interopRequireWildcard(e, t) { if (!t &amp;&amp; e &amp;&amp; e.__esModule) return e; var r, c, a = Object.defineProperty, n = { __proto__: null, default: e }; if (Object(e) !== e) return n; if (cache || "function" != typeof WeakMap || (cache = new WeakMap()), cache) { if (cache.has(e)) return cache.get(e); cache.set(e, n); } for (c in e) "default" !== c &amp;&amp; {}.hasOwnProperty.call(e, c) &amp;&amp; ((r = a &amp;&amp; Object.getOwnPropertyDescriptor(e, c)) &amp;&amp; (r.get || r.set) ? a(n, c, r) : n[c] = e[c]); return n; }
+function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r &amp;&amp; (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
+function _objectSpread(e) { for (var r = 1; r &lt; arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { (0, _defineProperty2.default)(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
 function _callSuper(t, o, e) { return o = (0, _getPrototypeOf2.default)(o), (0, _possibleConstructorReturn2.default)(t, _isNativeReflectConstruct() ? Reflect.construct(o, e || [], (0, _getPrototypeOf2.default)(t).constructor) : o.apply(t, e)); }
 function _isNativeReflectConstruct() { try { var t = !Boolean.prototype.valueOf.call(Reflect.construct(Boolean, [], function () {})); } catch (t) {} return (_isNativeReflectConstruct = function _isNativeReflectConstruct() { return !!t; })(); } /*
  * Copyright (C) 2016  Daniel Hsing
@@ -93,6 +103,7 @@ var Button = bootstrap.Button,
   Col = bootstrap.Col,
   Form = bootstrap.Form,
   Row = bootstrap.Row;
+var profileRanks = [1, 2, 3];
 
 /**
  * Renders the document and displays the 'Editor Achievements Tab'.
@@ -104,27 +115,62 @@ var EditorAchievementTab = /*#__PURE__*/function (_React$Component) {
    * @param {object} props - Properties passed to the component.
    */
   function EditorAchievementTab(props) {
+    var _props$currAchievemen;
     var _this;
     (0, _classCallCheck2.default)(this, EditorAchievementTab);
     _this = _callSuper(this, EditorAchievementTab, [props]);
-    _this.currAchievement = props.currAchievement;
+    /**
+     * Update a slot only if the badge is available.
+     * @param {number} rank - The slot to update.
+     * @param {number|null} id - An unlocked badge ID, or null to clear the slot.
+     */
+    (0, _defineProperty2.default)(_this, "handleBadgeChange", function (rank, id) {
+      _this.setState(function (_ref) {
+        var achievement = _ref.achievement,
+          selected = _ref.selected;
+        if (id !== null &amp;&amp; profileRanks.some(function (other) {
+          var _selected$other;
+          return other !== rank &amp;&amp; ((_selected$other = selected[other]) === null || _selected$other === void 0 ? void 0 : _selected$other.id) === id;
+        })) {
+          return {
+            duplicateBadge: true
+          };
+        }
+        var badge = achievement.model.find(function (item) {
+          return item.id === id &amp;&amp; item.unlocked;
+        });
+        if (id !== null &amp;&amp; !badge) {
+          return null;
+        }
+        return {
+          duplicateBadge: false,
+          selected: _objectSpread(_objectSpread({}, selected), {}, (0, _defineProperty2.default)({}, rank, badge))
+        };
+      });
+    });
     _this.state = {
       achievement: props.achievement,
-      editor: props.editor
+      duplicateBadge: false,
+      editor: props.editor,
+      selected: Object.fromEntries(((_props$currAchievemen = props.currAchievement.model) !== null &amp;&amp; _props$currAchievemen !== void 0 ? _props$currAchievemen : []).map(function (_ref2) {
+        var achievement = _ref2.achievement,
+          profileRank = _ref2.profileRank;
+        return [profileRank, achievement];
+      }))
     };
     return _this;
   }
-
-  /**
-   * Renders the Editor Achievements list. Also splits the
-   * achievements into Unlocked and Locked achievements.
-   * @returns {Array} - An array containing rendered achievements
-   * list split into Unlocked and Locked.
-   */
   (0, _inherits2.default)(EditorAchievementTab, _React$Component);
   return (0, _createClass2.default)(EditorAchievementTab, [{
     key: "renderAchievements",
-    value: function renderAchievements() {
+    value:
+    /**
+     * Renders the Editor Achievements list. Also splits the
+     * achievements into Unlocked and Locked achievements.
+     * @returns {Array} - An array containing rendered achievements
+     * list split into Unlocked and Locked.
+     */
+    function renderAchievements() {
       var _this2 = this;
       var achievements = [];
       var locked = [];
@@ -151,6 +197,7 @@ var EditorAchievementTab = /*#__PURE__*/function (_React$Component) {
   }, {
     key: "render",
     value: function render() {
+      var _this3 = this;
       // eslint-disable-next-line id-length
       var translate = this.props.t;
       var _this$renderAchieveme = this.renderAchievements(),
@@ -159,23 +206,23 @@ var EditorAchievementTab = /*#__PURE__*/function (_React$Component) {
         locked = _this$renderAchieveme2[1];
       var rankUpdate;
       if (this.props.isOwner) {
-        var _this$currAchievement, _this$currAchievement2, _this$currAchievement3;
         rankUpdate = /*#__PURE__*/_react.default.createElement(Form, {
           className: "padding-bottom-1",
           id: "rankSelectForm",
           method: "post"
         }, /*#__PURE__*/_react.default.createElement(CardDeck, {
           className: "mb-3"
-        }, /*#__PURE__*/_react.default.createElement(_dragAndDrop.default, {
-          initialAchievement: (_this$currAchievement = this.currAchievement.model.fulfillmentValue) === null || _this$currAchievement === void 0 || (_this$currAchievement = _this$currAchievement[0]) === null || _this$currAchievement === void 0 ? void 0 : _this$currAchievement.achievement,
-          name: "rank1"
-        }), /*#__PURE__*/_react.default.createElement(_dragAndDrop.default, {
-          initialAchievement: (_this$currAchievement2 = this.currAchievement.model.fulfillmentValue) === null || _this$currAchievement2 === void 0 || (_this$currAchievement2 = _this$currAchievement2[1]) === null || _this$currAchievement2 === void 0 ? void 0 : _this$currAchievement2.achievement,
-          name: "rank2"
-        }), /*#__PURE__*/_react.default.createElement(_dragAndDrop.default, {
-          initialAchievement: (_this$currAchievement3 = this.currAchievement.model.fulfillmentValue) === null || _this$currAchievement3 === void 0 || (_this$currAchievement3 = _this$currAchievement3[2]) === null || _this$currAchievement3 === void 0 ? void 0 : _this$currAchievement3.achievement,
-          name: "rank3"
-        })), /*#__PURE__*/_react.default.createElement("span", {
+        }, profileRanks.map(function (rank) {
+          return /*#__PURE__*/_react.default.createElement(_dragAndDrop.default, {
+            achievement: _this3.state.selected[rank],
+            key: rank,
+            rank: rank,
+            onChange: _this3.handleBadgeChange
+          });
+        })), this.state.duplicateBadge &amp;&amp; /*#__PURE__*/_react.default.createElement("p", {
+          className: "text-danger",
+          role: "alert"
+        }, translate('pages.achievements.duplicateBadge')), /*#__PURE__*/_react.default.createElement("span", {
           className: "margin-left-1"
         }, /*#__PURE__*/_react.default.createElement(Button, {
           type: "submit",
@@ -244,7 +291,7 @@ var _default = exports.default = (0, _reactI18next.withTranslation)()(EditorAchi
 <br class="clear">
 
 <footer>
-    Generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.7</a> on Tue Dec 22 2026 13:00:05 GMT+0000 (Coordinated Universal Time) using the Minami theme.
+    Generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.7</a> on Tue Dec 22 2026 13:41:31 GMT+0000 (Coordinated Universal Time) using the Minami theme.
 </footer>
 
 <script>prettyPrint();</script>
