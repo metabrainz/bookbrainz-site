@@ -16,6 +16,8 @@
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
 
+import * as authorCreditFormatter from
+	'../../../../src/server/helpers/diffFormatters/authorCredit';
 import * as languageSetFormatter from
 	'../../../../src/server/helpers/diffFormatters/languageSet';
 import * as publisherSetFormatter from
@@ -31,6 +33,32 @@ const {expect} = chai;
 // produces when one item is added to or removed from an array: kind 'A',
 // the item's index, and the added or removed value in `item`.
 describe('set diff formatters with items added to or removed from a set', () => {
+	it('should show a credited author added with a join phrase', () => {
+		const change = {
+			index: 0,
+			item: {kind: 'N', rhs: {joinPhrase: ' & ', name: 'Jo', position: 0}},
+			kind: 'A',
+			path: ['authorCredit', 'names']
+		};
+
+		expect(authorCreditFormatter.format(change)).to.deep.equal([
+			{key: 'Author Credit 1', kind: 'N', rhs: ['Jo & ']}
+		]);
+	});
+
+	it('should show a credited author removed from an existing credit', () => {
+		const change = {
+			index: 1,
+			item: {kind: 'D', lhs: {joinPhrase: '', name: 'Sam', position: 1}},
+			kind: 'A',
+			path: ['authorCredit', 'names']
+		};
+
+		expect(authorCreditFormatter.format(change)).to.deep.equal([
+			{key: 'Author Credit removed', kind: 'D', lhs: ['Sam']}
+		]);
+	});
+
 	it('should show a language added to an existing language set', () => {
 		const change = {
 			index: 1,

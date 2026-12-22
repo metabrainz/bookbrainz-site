@@ -45,7 +45,7 @@ function formatNewAuthorCredit(change) {
 
 function formatAuthorCreditAddOrDelete(change) {
 	return set.formatItemAddOrDelete(
-		change, `Author Credit ${change.item?.rhs?.position + 1 || 'removed'}`, authorCreditNamesForDisplay
+		change, `Author Credit ${change.item?.rhs?.position + 1 || 'removed'}`, authorCreditNameForDisplay
 	);
 }
 
