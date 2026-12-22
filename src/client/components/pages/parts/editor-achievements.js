@@ -26,6 +26,7 @@ import {withTranslation} from 'react-i18next';
 
 
 const {Button, CardDeck, Col, Form, Row} = bootstrap;
+const profileRanks = [1, 2, 3];
 
 /**
  * Renders the document and displays the 'Editor Achievements Tab'.
@@ -38,12 +39,33 @@ class EditorAchievementTab extends React.Component {
 	 */
 	constructor(props) {
 		super(props);
-		this.currAchievement = props.currAchievement;
 		this.state = {
 			achievement: props.achievement,
-			editor: props.editor
+			duplicateBadge: false,
+			editor: props.editor,
+			selected: Object.fromEntries((props.currAchievement.model ?? []).map(
+				({achievement, profileRank}) => [profileRank, achievement]
+			))
 		};
 	}
+
+	/**
+	 * Update a slot only if the badge is available.
+	 * @param {number} rank - The slot to update.
+	 * @param {number|null} id - An unlocked badge ID, or null to clear the slot.
+	 */
+	handleBadgeChange = (rank, id) => {
+		this.setState(({achievement, selected}) => {
+			if (id !== null && profileRanks.some(other => other !== rank && selected[other]?.id === id)) {
+				return {duplicateBadge: true};
+			}
+			const badge = achievement.model.find(item => item.id === id && item.unlocked);
+			if (id !== null && !badge) {
+				return null;
+			}
+			return {duplicateBadge: false, selected: {...selected, [rank]: badge}};
+		});
+	};
 
 	/**
 	 * Renders the Editor Achievements list. Also splits the
@@ -91,19 +113,19 @@ class EditorAchievementTab extends React.Component {
 					method="post"
 				>
 					<CardDeck className="mb-3">
-						<DragAndDrop
-							initialAchievement={this.currAchievement.model.fulfillmentValue?.[0]?.achievement}
-							name="rank1"
-						/>
-						<DragAndDrop
-							initialAchievement={this.currAchievement.model.fulfillmentValue?.[1]?.achievement}
-							name="rank2"
-						/>
-						<DragAndDrop
-							initialAchievement={this.currAchievement.model.fulfillmentValue?.[2]?.achievement}
-							name="rank3"
-						/>
+						{profileRanks.map(rank => (
+							<DragAndDrop
+								achievement={this.state.selected[rank]}
+								key={rank}
+								rank={rank}
+								onChange={this.handleBadgeChange}
+							/>
+						))}
 					</CardDeck>
+					{this.state.duplicateBadge &&
+						<p className="text-danger" role="alert">
+							{translate('pages.achievements.duplicateBadge')}
+						</p>}
 					<span className="margin-left-1">
 						<Button type="submit" variant="success">
 							{translate('common.button.update')}
