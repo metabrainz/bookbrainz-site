@@ -82,25 +82,25 @@ function makeLoaderKysely<TableName extends keyof DB>(
 
 
 export const loadAuthorTypes = makeLoaderKysely('authorType', 'authorTypes');
-export const loadEditionFormats = makeLoader('EditionFormat', 'editionFormats');
+export const loadEditionFormats = makeLoaderKysely('editionFormat', 'editionFormats');
 export const loadEditionStatuses =
-	makeLoader('EditionStatus', 'editionStatuses');
+	makeLoaderKysely('editionStatus', 'editionStatuses');
 export const loadIdentifierTypes =
-	makeLoader('IdentifierType', 'identifierTypes');
+	makeLoaderKysely('identifierType', 'identifierTypes');
 export const loadEditionGroupTypes =
-	makeLoader('EditionGroupType', 'editionGroupTypes');
-export const loadPublisherTypes = makeLoader('PublisherType', 'publisherTypes');
-export const loadWorkTypes = makeLoader('WorkType', 'workTypes');
+	makeLoaderKysely('editionGroupType', 'editionGroupTypes');
+export const loadPublisherTypes = makeLoaderKysely('publisherType', 'publisherTypes');
+export const loadWorkTypes = makeLoaderKysely('workType', 'workTypes');
 export const loadSeriesOrderingTypes =
-	makeLoader('SeriesOrderingType', 'seriesOrderingTypes');
+	makeLoaderKysely('seriesOrderingType', 'seriesOrderingTypes');
 export const loadRelationshipTypes =
 	makeLoader('RelationshipType', 'relationshipTypes', null, ['attributeTypes']);
 export const loadParentRelationshipTypes =
-	makeLoader('RelationshipType', 'parentTypes');
+	makeLoaderKysely('relationshipType', 'parentTypes');
 export const loadParentIdentifierTypes =
-	makeLoader('IdentifierType', 'parentTypes');
+	makeLoaderKysely('identifierType', 'parentTypes');
 export const loadRelationshipAttributeTypes =
-	makeLoader('RelationshipAttributeType', 'attributeTypes');
+	makeLoaderKysely('relationshipAttributeType', 'attributeTypes');
 
 export const loadGenders =
 	makeLoader('Gender', 'genders', (a, b) => a.id > b.id);
