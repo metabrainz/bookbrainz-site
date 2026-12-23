@@ -1215,9 +1215,14 @@ export async function handleCreateOrEditEntity(
 		processSingleEntity(req.body, res.locals.entity, req.session, entityType, orm, editorJSON, derivedProps, isMergeOperation, transacting));
 	const entityJSON = savedEntityModel.toJSON();
 
+	// The revision has committed. A failed follow-up must not prompt a duplicate edit.
 	await processAchievement(orm, editorJSON.id, entityJSON);
-
-	await search.indexEntity(savedEntityModel);
+	try {
+		await search.indexEntity(savedEntityModel);
+	}
+	catch (err) {
+		log.error('Failed to index saved entity', err);
+	}
 
 	return res.status(200).send(entityJSON);
 }
