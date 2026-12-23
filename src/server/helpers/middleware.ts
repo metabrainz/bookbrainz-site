@@ -66,7 +66,7 @@ function makeLoaderKysely<TableName extends keyof DB>(
 	return async function loaderFunc(req: $Request, res: $Response, next: NextFunction) {
 		try {
 			const {orm} = req.app.locals as {orm: ORM};
-			const results = await orm.kysely.withSchema('bookbrainz')
+			const results = await orm.kysely
 				.selectFrom(tableName)
 				.selectAll()
 				.execute();
