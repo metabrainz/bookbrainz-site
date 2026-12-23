@@ -1121,7 +1121,7 @@ export async function processSingleEntity(formBody, JSONEntity, reqSession,
 
 		// If there are no differences, bail
 		if (_.isEmpty(changedProps) && _.isEmpty(relationshipSets) && !isMergeOperation) {
-			throw new error.FormSubmissionError('No Updated Field');
+			throw new error.FormSubmissionError('No changes were made.');
 		}
 
 		// Fetch or create main entity
@@ -1196,7 +1196,7 @@ export async function processSingleEntity(formBody, JSONEntity, reqSession,
 		return savedMainEntity;
 	}
 	catch (err) {
-		log.error(err);
+		log.debug('Rolling back entity submission', err);
 		throw err;
 	}
 }

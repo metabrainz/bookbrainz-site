@@ -1,9 +1,11 @@
-import {createAuthor, createEditor, createWork, getRandomUUID, truncateEntities} from '../../../../test-helpers/create-entities';
+import {baseState, createAuthor, createEditor, createWork, getRandomUUID, truncateEntities} from '../../../../test-helpers/create-entities';
+import {createEntitiesHandler, makeEntityCreateOrEditHandler} from '../../../../../src/server/helpers/entityRouteUtils';
 import {deleteRelationships, getDefaultAliasIndex, processMergeOperation} from '../../../../../src/server/routes/entity/entity';
 
 import chai from 'chai';
 import chaiAsPromised from 'chai-as-promised';
 import orm from '../../../../bookbrainz-data';
+import {stub} from 'sinon';
 
 
 chai.use(chaiAsPromised);
@@ -12,6 +14,46 @@ const {expect} = chai;
 const {Author, Work, Revision, WorkRevision, WorkHeader,
 	Relationship, RelationshipSet, RelationshipType,
 	bookshelf, util} = orm;
+
+describe('Entity submission errors', () => {
+	let res;
+	beforeEach(() => {
+		res = {send: stub(), status: stub().returnsThis()};
+	});
+
+	it('stops before transforming or saving an invalid form', async () => {
+		const transform = stub();
+		const submit = makeEntityCreateOrEditHandler('work', transform, 'typeId');
+		await submit({body: {}, session: {}}, res);
+		expect(res.status.calledOnceWithExactly(400)).to.be.true;
+		expect(res.send.calledOnceWithExactly({error: 'Form contained invalid data'})).to.be.true;
+		expect(transform.called).to.be.false;
+	});
+
+	it('handles a rejected merge transaction without exposing database details', async () => {
+		const transaction = stub().rejects(new Error('Internal database error'));
+		const submit = makeEntityCreateOrEditHandler('work', stub().returns({}), 'typeId', true);
+		await submit({
+			app: {locals: {orm: {bookshelf: {transaction}}}},
+			body: {...baseState, workSection: {languages: [], type: null}},
+			session: {mergeQueue: {mergingEntities: [{}, {}]}}
+		}, res);
+		expect(transaction.calledOnce).to.be.true;
+		expect(res.status.calledOnceWithExactly(500)).to.be.true;
+		expect(res.send.calledOnceWithExactly({error: 'An unhandled error occurred'})).to.be.true;
+	});
+
+	it('handles a failed lookup before saving a unified form', async () => {
+		const getEntity = stub().rejects(new Error('Lookup failed'));
+		await createEntitiesHandler({
+			app: {locals: {orm: {func: {entity: {getEntity}}}}},
+			body: {b0: {__isNew__: false, id: getRandomUUID(), type: 'Work'}}
+		}, res);
+		expect(getEntity.calledOnce).to.be.true;
+		expect(res.status.calledOnceWithExactly(500)).to.be.true;
+		expect(res.send.calledOnce).to.be.true;
+	});
+});
 
 describe('getDefaultAliasIndex', () => {
 	const defaultAlias = {

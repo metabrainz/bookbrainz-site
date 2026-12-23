@@ -166,7 +166,7 @@ function _logError(err: unknown) {
 	log.error(err);
 }
 
-function isSiteError(error: unknown): error is SiteError {
+export function isSiteError(error: unknown): error is SiteError {
 	return error instanceof Error && 'kind' in error && error.kind === SITE_ERROR_KIND &&
 		'status' in error && typeof error.status === 'number';
 }

@@ -1,8 +1,10 @@
-import {createEditor, createWork, getRandomUUID, seedInitialState, truncateEntities} from '../../../../test-helpers/create-entities';
+import {baseState, createEditor, createWork, getRandomUUID, seedInitialState, truncateEntities} from '../../../../test-helpers/create-entities';
 
 import {app} from '../../../../fixtures/server';
 import chai from 'chai';
 import chaiHttp from 'chai-http';
+import {getEntityByBBID} from '../../../../../src/common/helpers/utils';
+import orm from '../../../../bookbrainz-data';
 
 
 chai.use(chaiHttp);
@@ -47,6 +49,31 @@ describe('Work routes with entity editing priv', () => {
 			.get(`/work/${aBBID}/edit`);
 		expect(res.ok).to.be.true;
 		expect(res).to.have.status(200);
+	});
+	it('rejects an unchanged work without saving a revision and still accepts a real edit', async () => {
+		const language = await new orm.Language().fetch();
+		const form = {
+			...baseState,
+			nameSection: {...baseState.nameSection, language: language.id},
+			submissionSection: {note: ''},
+			workSection: {languages: [], type: null}
+		};
+		const created = await agent.post('/work/create/handler').send(form);
+		expect(created).to.have.status(200);
+		form.nameSection.id = created.body.defaultAlias.id;
+		const url = `/work/${created.body.bbid}/edit/handler`;
+		const beforeCount = await orm.Revision.count();
+
+		const unchanged = await agent.post(url).send(form);
+		expect(unchanged).to.have.status(400);
+		expect(unchanged.body).to.deep.equal({error: 'No changes were made.'});
+		expect(await orm.Revision.count()).to.equal(beforeCount);
+
+		form.nameSection.name = 'Updated work title';
+		const updated = await agent.post(url).send(form);
+		expect(updated).to.have.status(200);
+		const saved = await getEntityByBBID(orm, created.body.bbid);
+		expect(saved.defaultAlias.name).to.equal('Updated work title');
 	});
 	it('should not throw error while seeding work', async () => {
 		const data = {
