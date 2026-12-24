@@ -25,7 +25,8 @@ import {BadRequestError, ConflictError, NotFoundError} from '../../common/helper
 import {attachAttributes, getAdditionalRelations} from '../helpers/utils';
 import {basicRelations,
 	getEntityFetchPropertiesByType,
-	getEntitySectionByType} from '../helpers/merge';
+	getEntitySectionByType,
+	getUniqueRelationships} from '../helpers/merge';
 import {
 	entityMergeMarkup,
 	generateEntityMergeProps
@@ -118,9 +119,9 @@ function entitiesToFormState(entities: any[]) {
 		return returnValue;
 	}, []);
 	const otherEntitiesBBIDs = otherEntities.map(entity => entity.bbid);
-	relationships.forEach((relationship) => {
+	const formattedRelationships = relationships.map((relationship) => {
 		const isAffectedByMerge = otherEntitiesBBIDs.includes(relationship.sourceBbid) || otherEntitiesBBIDs.includes(relationship.targetBbid);
-		const formattedRelationship = {
+		return {
 			attributeSetId: relationship.attributeSetId,
 			attributes: relationship.attributeSet ? relationship.attributeSet.relationshipAttributes : [],
 			isAdded: isAffectedByMerge,
@@ -132,12 +133,16 @@ function entitiesToFormState(entities: any[]) {
 			sourceEntity: otherEntitiesBBIDs.includes(relationship.sourceBbid) ? targetEntity : relationship.source,
 			targetEntity: otherEntitiesBBIDs.includes(relationship.targetBbid) ? targetEntity : relationship.target
 		};
+	});
+	// The same relationship can exist on several of the merged entities, only keep it once
+	getUniqueRelationships(formattedRelationships).forEach((formattedRelationship) => {
 		// separate series items from relationships
-		if (type === 'series' && (relationship.typeId > 69 && relationship.typeId < 75)) {
-			entityTypeSection.seriesItems[`n${relationship.id}`] = formattedRelationship;
+		const typeId = formattedRelationship.relationshipType.id;
+		if (type === 'series' && (typeId > 69 && typeId < 75)) {
+			entityTypeSection.seriesItems[formattedRelationship.rowID] = formattedRelationship;
 		}
 		else {
-			relationshipSection.relationships[`n${relationship.id}`] = formattedRelationship;
+			relationshipSection.relationships[formattedRelationship.rowID] = formattedRelationship;
 		}
 	});
 
