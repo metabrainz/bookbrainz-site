@@ -41,6 +41,11 @@ interface $Request extends Request {
 	user: any
 }
 
+type OrderBy<TableName extends keyof DB> = {
+	column: Extract<keyof DB[TableName], string>,
+	direction: 'asc' | 'desc'
+};
+
 function makeLoader(modelName, propName, sortFunc?, relations = []) {
 	return async function loaderFunc(req: $Request, res: $Response, next: NextFunction) {
 		try {
@@ -61,16 +66,17 @@ function makeLoader(modelName, propName, sortFunc?, relations = []) {
 
 function makeLoaderKysely<TableName extends keyof DB>(
 	tableName: TableName,
-	propName: string
+	propName: string,
+	orderBy: OrderBy<TableName>[] = []
 ) {
 	return async function loaderFunc(req: $Request, res: $Response, next: NextFunction) {
 		try {
 			const {orm} = req.app.locals as {orm: ORM};
-			const results = await orm.kysely
-				.selectFrom(tableName)
-				.selectAll()
-				.execute();
-			res.locals[propName] = results;
+			let query = orm.kysely.selectFrom<keyof DB>(tableName);
+			for (const {column, direction} of orderBy) {
+				query = query.orderBy(orm.kysely.dynamic.ref(column), direction);
+			}
+			res.locals[propName] = await query.selectAll().execute();
 		}
 		catch (err) {
 			return next(err);
@@ -102,16 +108,20 @@ export const loadParentIdentifierTypes =
 export const loadRelationshipAttributeTypes =
 	makeLoaderKysely('relationshipAttributeType', 'attributeTypes');
 
-export const loadGenders =
-	makeLoader('Gender', 'genders', (a, b) => a.id > b.id);
+export const loadGenders = makeLoaderKysely(
+	'musicbrainz.gender',
+	'genders',
+	[{column: 'id', direction: 'asc'}]
+);
 
-export const loadLanguages = makeLoader('Language', 'languages', (a, b) => {
-	if (a.frequency !== b.frequency) {
-		return b.frequency - a.frequency;
-	}
-
-	return a.name.localeCompare(b.name);
-});
+export const loadLanguages = makeLoaderKysely(
+	'musicbrainz.language',
+	'languages',
+	[
+		{column: 'frequency', direction: 'desc'},
+		{column: 'name', direction: 'asc'}
+	]
+);
 
 export function loadSeriesItems(req: $Request, res: $Response, next: NextFunction) {
 	try {
