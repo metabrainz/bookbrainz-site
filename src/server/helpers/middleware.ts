@@ -28,6 +28,8 @@ import {ENTITY_TYPES, getRelationshipTargetBBIDByTypeId} from '../../client/help
 import {getAcceptedLanguageCodes, getAvailableLocales, loadTranslation, parseAcceptLanguage} from './i18n';
 import {getWikipediaExtract, selectWikipediaPage} from './wikimedia';
 
+import type {DB} from 'bookbrainz-data/lib/types/schema';
+import type {ORM} from 'bookbrainz-data';
 import _ from 'lodash';
 import {getReviewsFromCB} from './critiquebrainz';
 import {getWikidataId} from '../../common/helpers/wikimedia';
@@ -38,6 +40,11 @@ import {resolveActiveLocale} from '../../common/i18n/languages';
 interface $Request extends Request {
 	user: any
 }
+
+type OrderBy<TableName extends keyof DB> = {
+	column: Extract<keyof DB[TableName], string>,
+	direction: 'asc' | 'desc'
+};
 
 function makeLoader(modelName, propName, sortFunc?, relations = []) {
 	return async function loaderFunc(req: $Request, res: $Response, next: NextFunction) {
@@ -57,38 +64,64 @@ function makeLoader(modelName, propName, sortFunc?, relations = []) {
 	};
 }
 
+function makeLoaderKysely<TableName extends keyof DB>(
+	tableName: TableName,
+	propName: string,
+	orderBy: OrderBy<TableName>[] = []
+) {
+	return async function loaderFunc(req: $Request, res: $Response, next: NextFunction) {
+		try {
+			const {orm} = req.app.locals as {orm: ORM};
+			let query = orm.kysely.selectFrom<keyof DB>(tableName);
+			for (const {column, direction} of orderBy) {
+				query = query.orderBy(orm.kysely.dynamic.ref(column), direction);
+			}
+			res.locals[propName] = await query.selectAll().execute();
+		}
+		catch (err) {
+			return next(err);
+		}
+		next();
+		return null;
+	};
+}
 
-export const loadAuthorTypes = makeLoader('AuthorType', 'authorTypes');
-export const loadEditionFormats = makeLoader('EditionFormat', 'editionFormats');
+
+export const loadAuthorTypes = makeLoaderKysely('authorType', 'authorTypes');
+export const loadEditionFormats = makeLoaderKysely('editionFormat', 'editionFormats');
 export const loadEditionStatuses =
-	makeLoader('EditionStatus', 'editionStatuses');
+	makeLoaderKysely('editionStatus', 'editionStatuses');
 export const loadIdentifierTypes =
-	makeLoader('IdentifierType', 'identifierTypes');
+	makeLoaderKysely('identifierType', 'identifierTypes');
 export const loadEditionGroupTypes =
-	makeLoader('EditionGroupType', 'editionGroupTypes');
-export const loadPublisherTypes = makeLoader('PublisherType', 'publisherTypes');
-export const loadWorkTypes = makeLoader('WorkType', 'workTypes');
+	makeLoaderKysely('editionGroupType', 'editionGroupTypes');
+export const loadPublisherTypes = makeLoaderKysely('publisherType', 'publisherTypes');
+export const loadWorkTypes = makeLoaderKysely('workType', 'workTypes');
 export const loadSeriesOrderingTypes =
-	makeLoader('SeriesOrderingType', 'seriesOrderingTypes');
+	makeLoaderKysely('seriesOrderingType', 'seriesOrderingTypes');
 export const loadRelationshipTypes =
 	makeLoader('RelationshipType', 'relationshipTypes', null, ['attributeTypes']);
 export const loadParentRelationshipTypes =
-	makeLoader('RelationshipType', 'parentTypes');
+	makeLoaderKysely('relationshipType', 'parentTypes');
 export const loadParentIdentifierTypes =
-	makeLoader('IdentifierType', 'parentTypes');
+	makeLoaderKysely('identifierType', 'parentTypes');
 export const loadRelationshipAttributeTypes =
-	makeLoader('RelationshipAttributeType', 'attributeTypes');
+	makeLoaderKysely('relationshipAttributeType', 'attributeTypes');
 
-export const loadGenders =
-	makeLoader('Gender', 'genders', (a, b) => a.id > b.id);
+export const loadGenders = makeLoaderKysely(
+	'musicbrainz.gender',
+	'genders',
+	[{column: 'id', direction: 'asc'}]
+);
 
-export const loadLanguages = makeLoader('Language', 'languages', (a, b) => {
-	if (a.frequency !== b.frequency) {
-		return b.frequency - a.frequency;
-	}
-
-	return a.name.localeCompare(b.name);
-});
+export const loadLanguages = makeLoaderKysely(
+	'musicbrainz.language',
+	'languages',
+	[
+		{column: 'frequency', direction: 'desc'},
+		{column: 'name', direction: 'asc'}
+	]
+);
 
 export function loadSeriesItems(req: $Request, res: $Response, next: NextFunction) {
 	try {
