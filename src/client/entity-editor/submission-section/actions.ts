@@ -17,10 +17,10 @@
  */
 
 
+import {filterObject, isValidBBID} from '../../../common/helpers/utils';
 import {EntityTypeString} from 'bookbrainz-data/lib/types/entity';
 import type {Map} from 'immutable';
 import _ from 'lodash';
-import {filterObject} from '../../../common/helpers/utils';
 import request from 'superagent';
 
 
@@ -265,39 +265,51 @@ export function submit(
 	};
 }
 
+// The modal cannot be dismissed while saving. Bound the wait if the connection stalls.
+const ENTITY_SAVE_TIMEOUT_MS = 60000;
+const UNCONFIRMED_SAVE = 'Could not confirm the save. Check whether the entity exists before retrying.';
+
 /**
  *
  * @param {string} submissionUrl - The URL to post the submission to
  * @param {string} entityType - The type of entity being submitted
- * @param {Function} callback - A function that adds the entity to the store
+ * @param {Function} addEntity - Restores the edition and returns the action to attach the saved entity
  * @param {Object} initialState - The initial state of the entity being submitted, this include some fields which are required by the server
  * @returns {function} - A thunk that posts the submission to the server
  */
-export function submitSingleEntity(submissionUrl:string, entityType:EntityTypeString, callback:(newEntity)=>void, initialState = {}):SubmitResult {
+export function submitSingleEntity(submissionUrl:string, entityType:EntityTypeString, addEntity:(newEntity)=>Action, initialState = {}):SubmitResult {
 	return async (dispatch, getState) => {
-		const rootState = getState();
+		if (getState().getIn(['submissionSection', 'submitted'])) {
+			return;
+		}
+		dispatch(setSubmitError(''));
+		const form = getState().toJS();
 		dispatch(setSubmitted(true));
-		const JSONState = rootState.toJS();
-		const entity = {...JSONState, type: entityType};
-		const postData = {
-			0: entity
-		};
+		let mainEntity;
 		try {
-			const response = await request.post(submissionUrl).send(postData);
-			const mainEntity = response.body[0];
-			const entityObject = {...initialState,
-				__isNew__: true,
-				id: mainEntity.bbid,
-				text: mainEntity.name,
-				...mainEntity};
-			return dispatch(callback(entityObject)) && dispatch(setSubmitted(false));
+			const response = await request.post(submissionUrl)
+				.timeout({deadline: ENTITY_SAVE_TIMEOUT_MS})
+				.send({0: {...form, type: entityType}});
+			mainEntity = response.body?.[0];
+			if (typeof mainEntity?.bbid !== 'string' || !isValidBBID(mainEntity.bbid)) {
+				throw new Error(UNCONFIRMED_SAVE);
+			}
 		}
 		catch (error) {
-			const message =
-						_.get(error, ['response', 'body', 'error'], null) ||
-						error.message;
-			dispatch(setSubmitted(false));
-			return dispatch(setSubmitError(message));
+			const message = _.get(error, ['response', 'body', 'error']);
+			const fallback = error?.timeout ? UNCONFIRMED_SAVE : error?.message || UNCONFIRMED_SAVE;
+			dispatch(setSubmitError(typeof message === 'string' && message ? message : fallback));
+			return;
 		}
+		finally {
+			dispatch(setSubmitted(false));
+		}
+		dispatch(addEntity({
+			...initialState,
+			...mainEntity,
+			__isNew__: true,
+			id: mainEntity.bbid,
+			text: mainEntity.name || mainEntity.defaultAlias?.name || form.nameSection.name
+		}));
 	};
 }

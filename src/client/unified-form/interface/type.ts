@@ -119,7 +119,7 @@ export type ContentTabDispatchProps = {
 	onAddSeriesItem:(data:any)=>unknown,
 	onSeriesChange:(value:EntitySelect)=>unknown,
 	resetSeries:(itemsOnly?:boolean)=>void,
-	onSubmitWork:()=>unknown,
+	onSubmitWork:(onSuccess: () => void) => unknown,
 	bulkAddSeriesItems:(data)=>unknown,
 	onModalOpen:(arg)=>unknown,
 	onModalClose:()=>unknown,
@@ -135,7 +135,7 @@ export type NavButtonsProps = {
 export type SearchEntityCreateDispatchProps = {
 	onModalOpen:(arg:string)=>unknown,
 	onModalClose:()=>unknown,
-	onSubmitEntity:(arg:string)=>unknown
+	onSubmitEntity:(arg:string, onSuccess: () => void) => unknown
 };
 
 export type SearchEntityCreateOwnProps = {
@@ -186,7 +186,7 @@ export type EntityModalBodyProps = EntityModalDispatchProps & EntityModalBodyOwn
 export type CreateEntityModalOwnProps = {
 	handleClose:() => unknown,
 	allIdentifierTypes?:Array<IdentifierType>,
-	handleSubmit:(e)=> unknown,
+	handleSubmit:(onSuccess: () => void) => unknown,
 	type:string,
 	show:boolean
 };

@@ -103,14 +103,7 @@ export function ContentTab({works, onChange, onModalClose, onModalOpen, onSeries
 	const closeModalHandler = React.useCallback(() => {
 		setShowModal(false);
 		onModalClose();
-	}, []);
-	const submitModalHandler = React.useCallback((ev: React.FormEvent) => {
-		ev.preventDefault();
-		ev.stopPropagation();
-		setShowModal(false);
-		onSubmitWork();
-		onModalClose();
-	}, []);
+	}, [onModalClose]);
 	const onChangeHandler = React.useCallback((work:any) => {
 		if (!work) {
 			onChange(work);
@@ -172,7 +165,7 @@ export function ContentTab({works, onChange, onModalClose, onModalOpen, onSeries
 			<div>
 				<h3>{translate('common.entityType.work_other')}</h3>
 				{map(works, (_, rowId) => <WorkRow key={rowId} rowId={rowId} onCopyHandler={openModalHandler} {...rest}/>)}
-				<CreateEntityModal handleClose={closeModalHandler} handleSubmit={submitModalHandler} show={showModal} type="work" {...rest}/>
+				<CreateEntityModal handleClose={closeModalHandler} handleSubmit={onSubmitWork} show={showModal} type="work" {...rest}/>
 				<Row>
 					<Col lg={{span: 6}}>
 						<SearchEntityCreate
@@ -275,7 +268,10 @@ function mapDispatchToProps(dispatch, {submissionUrl}):ContentTabDispatchProps {
 				}
 			}
 		},
-		onSubmitWork: () => dispatch(submitSingleEntity(submissionUrl, 'Work', addWork)),
+		onSubmitWork: (onSuccess) => dispatch(submitSingleEntity(submissionUrl, 'Work', (work) => {
+			onSuccess();
+			return addWork(work);
+		})),
 		resetSeries: (itemsOnly = false) => dispatch(removeAllSeriesItems()) && !itemsOnly && dispatch(removeSeries())
 	};
 }
