@@ -62,13 +62,8 @@ function SearchEntityCreate(rawProps:SearchEntityCreateProps) {
 		setShowModal(false);
 		onModalClose();
 	}, [onModalClose]);
-	const submitModalHandler = React.useCallback((ev: React.FormEvent) => {
-		ev.preventDefault();
-		ev.stopPropagation();
-		setShowModal(false);
-		onSubmitEntity(rowId);
-		onModalClose();
-	}, [onSubmitEntity, onModalClose, rowId]);
+	const submitModalHandler = React.useCallback((onSuccess: () => void) =>
+		onSubmitEntity(rowId, onSuccess), [onSubmitEntity, rowId]);
 	// always show `create new entity` Option when user types in the search field
 	const isValidNewOption = React.useCallback((input) => input.length > 0, []);
 	return (
@@ -97,8 +92,10 @@ function mapDispatchToProps(dispatch, {type, submissionUrl, onAddCallback}):Sear
 			dispatch(searchName(name, null, type));
 			dispatch(openEntityModal());
 		},
-		onSubmitEntity: (arg) => dispatch(submitSingleEntity(submissionUrl, type,
+		onSubmitEntity: (arg, onSuccess) => dispatch(submitSingleEntity(submissionUrl, type,
 			(val) => {
+				// Restore the edition before attaching the newly saved entity to it.
+				onSuccess();
 				if (typeof onAddCallback === 'function') {
 					onAddCallback(val);
 				}
