@@ -903,3 +903,19 @@ div[class~=collapsing]+div[class=card-header] .accordion-arrow {
     bottom: 0.3em;
 	left: -0.5em;
 }
+
+.relationship-help-toggle {
+	border: 0;
+	display: inline;
+	font-size: 0.9em;
+	line-height: inherit;
+	margin-left: 0.4em;
+	padding: 0;
+	vertical-align: baseline;
+}
+
+.relationship-description {
+	border-left: 2px dotted $gray-400;
+	margin-bottom: 0.4em;
+	padding: 0.25em 0.5em;
+}

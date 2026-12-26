@@ -33,6 +33,7 @@ function EntityRelationships({contextEntity, relationships, entityUrl}) {
 						<li key={relationship.id}>
 							<Relationship
 								link
+								showDescriptionToggle
 								attributes={relationship.attributeSet?.relationshipAttributes ?? null}
 								contextEntity={contextEntity}
 								relationshipType={relationship.type}

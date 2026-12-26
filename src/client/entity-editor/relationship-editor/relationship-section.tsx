@@ -73,6 +73,7 @@ export function RelationshipList(
 					<Relationship
 						link
 						showAttributes
+						showDescriptionToggle
 						attributes={attributes}
 						contextEntity={contextEntity}
 						relationshipType={relationshipType}

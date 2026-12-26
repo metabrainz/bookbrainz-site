@@ -19,11 +19,12 @@
 import * as React from 'react';
 
 import type {Attribute, RelationshipType, Entity as _Entity} from './types';
-import {OverlayTrigger, Tooltip} from 'react-bootstrap';
+import {getEntityLink, sanitize} from '../../../common/helpers/utils';
 import Entity from '../common/entity';
+import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
 import RelationshipAttribute from './relationship-attribute';
 import _ from 'lodash';
-import {getEntityLink} from '../../../common/helpers/utils';
+import {faQuestionCircle} from '@fortawesome/free-solid-svg-icons';
 import {useTranslation} from 'react-i18next';
 
 
@@ -53,16 +54,21 @@ type Relationship = {
 	relationshipType: RelationshipType
 };
 export {Relationship as RelationshipType};
-type RelationshipProps = Relationship & {Parent?:React.FunctionComponent<any>};
+type RelationshipProps = Relationship & {
+	Parent?: React.FunctionComponent<any>,
+	showDescriptionToggle?: boolean
+};
 
 
-function Relationship({Parent = React.Fragment, ...props}: RelationshipProps) {
+function Relationship({Parent = React.Fragment, showDescriptionToggle = false, ...props}: RelationshipProps) {
 	const {
 		contextEntity, link, relationshipType, sourceEntity, attributes = [],
 		showAttributes = false, targetEntity, ...rest
 	} = props;
 	const {t: translate} = useTranslation();
-	const {depth, description, id, linkPhrase, reverseLinkPhrase} = relationshipType;
+	const [showDescription, setShowDescription] = React.useState(false);
+	const descriptionId = React.useId();
+	const {depth, description, linkPhrase, reverseLinkPhrase} = relationshipType;
 
 	const reversed = contextEntity &&
 		(_.get(contextEntity, 'bbid') === _.get(targetEntity, 'bbid'));
@@ -81,24 +87,52 @@ function Relationship({Parent = React.Fragment, ...props}: RelationshipProps) {
 	if (typeof depth !== 'undefined') {
 		indentationClass = `margin-left-d${8 * depth}`;
 	}
+
+	const canToggleDescription = showDescriptionToggle && Boolean(description);
+	const toggleLabel = showDescription ?
+		translate('entityEditor.relationship.hideDescription') :
+		translate('entityEditor.relationship.showDescription');
+
+	const handleToggleDescription = React.useCallback(() => {
+		setShowDescription((prev) => !prev);
+	}, []);
+
+	/* eslint-disable react/no-danger */
+	// We are disabling this rule because we are already sanitizing the html here
 	return (
-		<OverlayTrigger
-			delay={50}
-			overlay={<Tooltip id={`tooltip-${id}`}>{description}</Tooltip>}
-			placement="bottom"
-		>
-			<Parent {...rest}>
-				<div aria-label={description} className={indentationClass}>
-					{depth > 0 && <div className="hierarchy-arrow"/>}
-					<Entity {...sourceObject}/>
-					{` ${usedLinkPhrase} `}
-					<Entity {...targetObject}/>
-					{' '}
-					<RelationshipAttribute attributes={attributes} showAttributes={showAttributes}/>
-				</div>
-			</Parent>
-		</OverlayTrigger>
+		<Parent {...rest}>
+			<div className={indentationClass}>
+				{depth > 0 && <div className="hierarchy-arrow"/>}
+				<Entity {...sourceObject}/>
+				{` ${usedLinkPhrase} `}
+				<Entity {...targetObject}/>
+				{' '}
+				<RelationshipAttribute attributes={attributes} showAttributes={showAttributes}/>
+				{canToggleDescription && (
+					<button
+						aria-controls={descriptionId}
+						aria-expanded={showDescription}
+						aria-label={toggleLabel}
+						className="btn btn-link relationship-help-toggle text-muted"
+						title={toggleLabel}
+						type="button"
+						onClick={handleToggleDescription}
+					>
+						<FontAwesomeIcon icon={faQuestionCircle}/>
+					</button>
+				)}
+				{canToggleDescription && showDescription && (
+					<div
+						className="relationship-description text-muted small margin-top-d5"
+						id={descriptionId}
+					>
+						<span dangerouslySetInnerHTML={{__html: sanitize(description)}}/>
+					</div>
+				)}
+			</div>
+		</Parent>
 	);
+	/* eslint-enable react/no-danger */
 }
 Relationship.displayName = 'Relationship';
 export default Relationship;
