@@ -86,8 +86,6 @@ export function RelationshipList(
 							{onEdit &&
 								<Button
 									className="w-100"
-									href="#"
-									role="button"
 									variant="warning"
 									onClick={onEdit.bind(this, rowID)}
 								>
@@ -98,8 +96,6 @@ export function RelationshipList(
 							{onRemove &&
 								<Button
 									className="w-100"
-									href="#"
-									role="button"
 									variant="danger"
 									onClick={onRemove.bind(this, rowID)}
 								>
