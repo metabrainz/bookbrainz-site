@@ -20,6 +20,7 @@ import * as search from '../../../../src/common/helpers/search';
 import {createEditor, truncateEntities} from '../../../test-helpers/create-entities';
 import chai from 'chai';
 import orm from '../../../bookbrainz-data';
+import {rejects} from 'node:assert';
 import {stub} from 'sinon';
 
 
@@ -64,5 +65,47 @@ describe('searchByName for editors', () => {
 	it('should not give the OAuth tokens of the editor', async () => {
 		const {results} = await search.searchByName(orm, 'name', 'editor');
 		expect(JSON.stringify(results)).to.not.include(token);
+	});
+});
+
+describe('Bulk indexing after a save', () => {
+	let bulk;
+
+	before(async () => {
+		if (!search.getClient()) {
+			await search.init(orm, {node: 'http://127.0.0.1:1'});
+		}
+	});
+	beforeEach(() => {
+		bulk = stub(search.getClient(), 'bulk');
+	});
+	afterEach(() => bulk.restore());
+
+	it('limits retries when the search service is unavailable', async () => {
+		const failure = new Error('Search unavailable');
+		bulk.resolves({errors: false});
+		bulk.onFirstCall().rejects(failure);
+		bulk.onSecondCall().rejects(failure);
+		await rejects(search._bulkIndexEntities([{bbid: 'a'}], {maxRetries: 1}), failure);
+		expect(bulk.calledTwice).to.be.true;
+	});
+
+	it('stops retrying a persistently overloaded queue', async () => {
+		bulk.resolves({errors: false});
+		bulk.onFirstCall().resolves({errors: true, items: [{index: {_id: 'a', status: 429}}]});
+		await rejects(search._bulkIndexEntities([{bbid: 'a'}], {maxRetries: 0}), /retry limit reached/);
+		expect(bulk.calledOnce).to.be.true;
+	});
+
+	it('retries only rejected documents after a queue overload', async () => {
+		bulk.onFirstCall().resolves({
+			errors: true,
+			items: [{index: {_id: 'a', status: 200}}, {index: {_id: 'b', status: 429}}]
+		});
+		bulk.onSecondCall().resolves({errors: false});
+		await search._bulkIndexEntities([{bbid: 'a'}, {bbid: 'b'}], {maxRetries: 1});
+		expect(bulk.calledTwice).to.be.true;
+		expect(bulk.secondCall.args[0].body).to.have.length(2);
+		expect(bulk.secondCall.args[0].body[1]).to.deep.equal({bbid: 'b'});
 	});
 });

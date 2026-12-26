@@ -27,13 +27,17 @@ export async function sendPromiseResult(response, promise, processingCallback) {
 		response.send(result);
 
 		if (typeof processingCallback === 'function') {
-			return processingCallback(result);
+			return await processingCallback(result);
 		}
 
 		return result;
 	}
 	catch (err) {
 		log.error(err);
+		// A post-response callback (e.g. search cleanup) can fail after a successful save.
+		if (response.headersSent) {
+			return null;
+		}
 		return error.sendErrorAsJSON(response, err);
 	}
 }

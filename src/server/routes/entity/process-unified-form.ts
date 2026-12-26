@@ -100,11 +100,11 @@ export async function processAchievement(orm, editorId, entityJSON) {
 		if (achievementUnlock.alert) {
 			entityJSON.alert = achievementUnlock.alert;
 		}
-		return entityJSON;
 	}
 	catch (err) {
-		return Promise.reject(new Error(err));
+		log.error('Failed to process revision achievements', err);
 	}
+	return entityJSON;
 }
 
 function getEntityRelations(type:EntityTypeString) {
@@ -198,12 +198,13 @@ export async function handleCreateMultipleEntities(
 	catch (err) {
 		log.error(err);
 	}
-	// log indexing error if any
 	try {
-		_bulkIndexEntities(processedEntities.map(en => getDocumentToIndex(en, en.get('type'))));
+		// Index in the background so a retry cannot delay the response.
+		_bulkIndexEntities(processedEntities.map(getDocumentToIndex), {maxRetries: 3})
+			.catch((err) => log.error('Failed to index saved entities', err));
 	}
 	catch (err) {
-		log.error(err);
+		log.error('Failed to prepare saved entities for indexing', err);
 	}
 	return res.send(processedEntities);
 }

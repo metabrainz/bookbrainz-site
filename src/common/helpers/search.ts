@@ -374,7 +374,7 @@ async function _searchForEntities(orm:ORM, dslQuery:SearchRequest) {
 	return {results: [], total: 0};
 }
 
-export async function _bulkIndexEntities(entities) {
+export async function _bulkIndexEntities(entities, {maxRetries = Infinity} = {}) {
 	if (!entities.length) {
 		return;
 	}
@@ -383,6 +383,7 @@ export async function _bulkIndexEntities(entities) {
 	let entitiesToIndex = entities;
 
 	let operationSucceeded = false;
+	let retries = 0;
 	while (!operationSucceeded) {
 		const bulkOperations = entitiesToIndex.reduce((accumulator, entity) => {
 			accumulator.push({
@@ -402,8 +403,6 @@ export async function _bulkIndexEntities(entities) {
 			// eslint-disable-next-line no-await-in-loop
 			const bulkResponse = await _client.bulk({
 				body: bulkOperations
-			}).catch((error) => {
-				log.error('error bulk indexing entities for search:', error);
 			});
 			if (!bulkResponse) {
 				throw new Error('No response from bulk indexing operation');
@@ -415,32 +414,36 @@ export async function _bulkIndexEntities(entities) {
 			 * individually.
 			 */
 			if (bulkResponse?.errors === true) {
-				entitiesToIndex = bulkResponse.items.reduce((accumulator, item) => {
-					// We currently only handle queue overrun
-					if (item.index.status === httpStatus.TOO_MANY_REQUESTS) {
-						const failedEntity = entities.find(
-							(element) => (element.bbid ?? element.id) === item.index._id
-						);
-
-						accumulator.push(failedEntity);
+				// Bulk results follow request order, including on subsequent retries.
+				entitiesToIndex = entitiesToIndex.filter((entity, position) => {
+					const result = bulkResponse.items[position].index;
+					if (result.status === httpStatus.TOO_MANY_REQUESTS) {
+						return true;
 					}
-
-					return accumulator;
-				}, []);
-
-
-				if (entitiesToIndex.length) {
-					operationSucceeded = false;
-
-					const jitter = Math.random() * _maxJitter;
-					// eslint-disable-next-line no-await-in-loop
-					await new Promise(resolve => setTimeout(resolve, _retryDelay + jitter));
-				}
+					if (result.error) {
+						log.error('Failed to index entity', entity.bbid ?? entity.id, result.status);
+					}
+					return false;
+				});
+				operationSucceeded = !entitiesToIndex.length;
 			}
 		}
 		catch (error) {
+			if (retries >= maxRetries) {
+				throw error;
+			}
 			log.error('error bulk indexing entities for search:', error);
 			operationSucceeded = false;
+		}
+
+		if (!operationSucceeded) {
+			if (retries >= maxRetries) {
+				throw new Error('Bulk indexing retry limit reached');
+			}
+			retries += 1;
+			const jitter = Math.random() * _maxJitter;
+			// eslint-disable-next-line no-await-in-loop
+			await new Promise(resolve => setTimeout(resolve, _retryDelay + jitter));
 		}
 	}
 }
