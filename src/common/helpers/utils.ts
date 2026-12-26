@@ -8,12 +8,41 @@ import {IdentifierType} from '../../client/unified-form/interface/type';
 import type {LazyLoadedEntityT} from 'bookbrainz-data/lib/types/entity';
 
 /**
+ * BookBrainz UUID (bbid), without anchors. Shared by the validator and URL parser.
+ *
+ * @private
+ */
+const _bbidPattern =
+	'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+
+/**
  * Regular expression for valid BookBrainz UUIDs (bbid)
  *
  * @private
  */
-const _bbidRegex =
-	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const _bbidRegex = new RegExp(`^${_bbidPattern}$`);
+
+/**
+ * Regular expression for a BookBrainz entity path
+ *
+ * @private
+ */
+const _bookbrainzEntityPathRegex = new RegExp(
+	`^[a-z0-9-]+/(${_bbidPattern})(?=$|/)`,
+	'i'
+);
+
+/**
+ * Checks if a hostname belongs to bookbrainz.org
+ *
+ * @param {string} hostname - URL hostname
+ * @returns {boolean} - Returns true if the hostname is bookbrainz.org or a subdomain
+ * @private
+ */
+function _isBookBrainzHost(hostname) {
+	const host = hostname.toLowerCase();
+	return host === 'bookbrainz.org' || host.endsWith('.bookbrainz.org');
+}
 
 /**
  * Tests if a BookBrainz UUID is valid
@@ -23,6 +52,35 @@ const _bbidRegex =
  */
 export function isValidBBID(bbid: string): boolean {
 	return _bbidRegex.test(bbid);
+}
+
+/**
+ * Extracts a BookBrainz UUID from a pasted entity URL
+ *
+ * @param {string} input - Pasted text, either a URL or some other search query
+ * @returns {string|null} - The BBID, or null when the text is not a BookBrainz entity URL
+ */
+export function bbidFromBookBrainzURL(input: string): string | null {
+	if (!isString(input)) {
+		return null;
+	}
+	const trimmed = input.trim();
+	if (!trimmed) {
+		return null;
+	}
+	const withScheme = (/^https?:\/\//i).test(trimmed) ? trimmed : `https://${trimmed}`;
+	let url;
+	try {
+		url = new URL(withScheme);
+	}
+	catch {
+		return null;
+	}
+	if (!_isBookBrainzHost(url.hostname)) {
+		return null;
+	}
+	const match = _bookbrainzEntityPathRegex.exec(url.pathname.replace(/^\//, ''));
+	return match ? match[1].toLowerCase() : null;
 }
 
 /**
