@@ -28,6 +28,8 @@ import {ENTITY_TYPES, getRelationshipTargetBBIDByTypeId} from '../../client/help
 import {getAcceptedLanguageCodes, getAvailableLocales, loadTranslation, parseAcceptLanguage} from './i18n';
 import {getWikipediaExtract, selectWikipediaPage} from './wikimedia';
 
+import type {DB} from 'bookbrainz-data/lib/types/schema';
+import type {ORM} from 'bookbrainz-data';
 import _ from 'lodash';
 import {getReviewsFromCB} from './critiquebrainz';
 import {getWikidataId} from '../../common/helpers/wikimedia';
@@ -57,8 +59,29 @@ function makeLoader(modelName, propName, sortFunc?, relations = []) {
 	};
 }
 
+function makeLoaderKysely<TableName extends keyof DB>(
+	tableName: TableName,
+	propName: string
+) {
+	return async function loaderFunc(req: $Request, res: $Response, next: NextFunction) {
+		try {
+			const {orm} = req.app.locals as {orm: ORM};
+			const results = await orm.kysely
+				.selectFrom(tableName)
+				.selectAll()
+				.execute();
+			res.locals[propName] = results;
+		}
+		catch (err) {
+			return next(err);
+		}
+		next();
+		return null;
+	};
+}
 
-export const loadAuthorTypes = makeLoader('AuthorType', 'authorTypes');
+
+export const loadAuthorTypes = makeLoaderKysely('authorType', 'authorTypes');
 export const loadEditionFormats = makeLoader('EditionFormat', 'editionFormats');
 export const loadEditionStatuses =
 	makeLoader('EditionStatus', 'editionStatuses');
