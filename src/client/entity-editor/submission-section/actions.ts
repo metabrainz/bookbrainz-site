@@ -153,7 +153,7 @@ function transformFormData(data:Record<string, any>):Record<string, any> {
 		}
 		let flag = false;
 		_.forEach(data.authorCreditEditor, (authorCredit) => {
-			if (authorBBIDSet.has(authorCredit.author.bbid)) { return; }
+			if (!authorCredit?.author?.id || authorBBIDSet.has(authorCredit.author.id)) { return; }
 			const relationship = {
 				attributeSetId: null,
 				attributes: [],
