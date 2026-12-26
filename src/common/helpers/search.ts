@@ -98,6 +98,11 @@ const indexSettings:IndicesCreateRequest = {
 						'_portuguese_', '_russian_', '_arabic_', '_chinese_', '_japanese_',
 						'_norwegian_', '_hindi_'
 					]
+				},
+				/* asciifolding ignores Greek accents, this filter lowercases Greek letters and strips their accents. */
+				greek_lowercase: {
+					type: 'lowercase',
+					language: 'greek'
 				}
 			},
 			/*
@@ -113,7 +118,7 @@ const indexSettings:IndicesCreateRequest = {
 				custom_standard: {
 					type: 'custom',
 					tokenizer: 'standard',
-					filter: ['asciifolding', 'lowercase', 'custom_stop_words_filter']
+					filter: ['asciifolding', 'greek_lowercase', 'custom_stop_words_filter']
 				},
 				/* Deburs accents, lowercases, filter stop words and uses an n-gram tokenizer to allow parital matches within the words
 				Ref: https://www.elastic.co/docs/reference/text-analysis/analysis-ngram-tokenizer
@@ -121,7 +126,7 @@ const indexSettings:IndicesCreateRequest = {
 				ngrams_analyzer: {
 					type: 'custom',
 					tokenizer: 'ngram_tokenizer',
-					filter: ['asciifolding', 'lowercase', 'custom_stop_words_filter']
+					filter: ['asciifolding', 'greek_lowercase', 'custom_stop_words_filter']
 				},
 				/* Cleans up keyword fields (removes non-alphanumeric tokens) such as identifiers and lowercases it */
 				identifier_analyzer: {
