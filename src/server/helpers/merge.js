@@ -245,3 +245,49 @@ export function getEntitySectionByType(entityType, entities) {
 			throw new Error(`Invalid entity type: '${entityType}'`);
 	}
 }
+
+
+/**
+ * Builds a comparable representation of the attributes of a relationship.
+ * The order of the attributes does not matter.
+ *
+ * @param {object[]} attributes - the relationship attributes
+ * @returns {string[]} sorted "type:value" strings, one per attribute
+ */
+function getAttributeSignature(attributes) {
+	return _.sortBy(_.map(attributes, (attribute) =>
+		`${attribute.attributeType ?? attribute.type?.id}:${attribute.value?.textValue ?? ''}`));
+}
+
+/**
+ * Checks if two relationships, as they are shown in the merge form, are the
+ * same: same relationship type, same source and target entities and the same
+ * attributes.
+ *
+ * @param {object} relationshipA - a relationship of the merge form
+ * @param {object} relationshipB - another relationship of the merge form
+ * @returns {boolean} true if both are the same relationship
+ */
+function areRelationshipsEqual(relationshipA, relationshipB) {
+	return relationshipA.relationshipType?.id === relationshipB.relationshipType?.id &&
+		relationshipA.sourceEntity?.bbid === relationshipB.sourceEntity?.bbid &&
+		relationshipA.targetEntity?.bbid === relationshipB.targetEntity?.bbid &&
+		_.isEqual(
+			getAttributeSignature(relationshipA.attributes),
+			getAttributeSignature(relationshipB.attributes)
+		);
+}
+
+/**
+ * Removes duplicate relationships. Once the relationships of all the merged
+ * entities point to the entity they are merged into, the same relationship
+ * (e.g. the same author of two merged works) can exist more than once.
+ * Only the first occurrence is kept, so relationships of the entity that is
+ * merged into come first and the order of the others is preserved.
+ *
+ * @param {object[]} relationships - relationships formatted for the merge form
+ * @returns {object[]} the relationships without duplicates
+ */
+export function getUniqueRelationships(relationships) {
+	return _.uniqWith(relationships, areRelationshipsEqual);
+}
