@@ -53,7 +53,7 @@ export const AliasModalBody = ({aliases, onAddAlias, languageOptions = []}:Alias
 				<Col className="text-right" lg={{offset: 9, span: 3}}>
 					<Button variant="success" onClick={onAddAlias}>
 						<FontAwesomeIcon icon={faPlus}/>
-						<span>&nbsp;{translate('entityEditor.aliasEditor.addAlias')}</span>
+						<span>&nbsp;{translate('entityEditor.aliasEditor.addAnotherAlias')}</span>
 					</Button>
 				</Col>
 			</Row>

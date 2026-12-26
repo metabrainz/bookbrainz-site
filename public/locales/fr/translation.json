@@ -27,6 +27,7 @@
         "bio": "Biographie",
         "button": {
             "add": "Ajouter",
+            "done": "",
             "back": "Retour",
             "cancel": "Annuler",
             "close": "Fermer",
@@ -166,6 +167,7 @@
         },
         "aliasEditor": {
             "addAlias": "",
+            "addAnotherAlias": "",
             "helpText": "Noms variantes pour une entité tels qu'une orthographe alternative, une écriture différente, une représentation stylistique, des acronymes, etc. Consultez la page d'aide pour plus de détails et d'exemples.",
             "noAliases": "",
             "primaryLabel": "",

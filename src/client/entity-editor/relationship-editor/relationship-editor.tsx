@@ -536,7 +536,7 @@ class RelationshipModal
 						onClick={this.handleAdd}
 					>
 						<FontAwesomeIcon icon={faPlus}/>
-						<span>&nbsp;{translate('common.button.add')}</span>
+						<span>&nbsp;{translate('entityEditor.shared.addRelationship')}</span>
 					</Button>
 				</Modal.Footer>
 			</Modal>

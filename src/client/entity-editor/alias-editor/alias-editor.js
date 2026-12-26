@@ -76,7 +76,7 @@ const AliasEditor = ({
 			</Modal.Body>
 
 			<Modal.Footer>
-				<Button variant="primary" onClick={onClose}>{translate('common.button.close')}</Button>
+				<Button variant="primary" onClick={onClose}>{translate('common.button.done')}</Button>
 			</Modal.Footer>
 		</Modal>
 	);

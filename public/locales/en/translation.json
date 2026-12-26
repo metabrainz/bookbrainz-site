@@ -25,6 +25,7 @@
     "Bookbrainz": "BookBrainz",
     "button": {
       "add": "Add",
+      "done": "Done",
       "back": "Back",
       "cancel": "Cancel",
       "close": "Close",
@@ -167,6 +168,7 @@
     },
     "aliasEditor": {
       "addAlias": "Add alias",
+      "addAnotherAlias": "Add another alias",
       "helpText": "Variant names for an entity such as alternate spelling, different script, stylistic representation, acronyms, etc. Refer to the help page for more details and examples.",
       "noAliases": "This entity has no aliases",
       "primaryLabel": "Primary",
