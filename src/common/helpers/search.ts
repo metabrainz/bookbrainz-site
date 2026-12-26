@@ -83,6 +83,20 @@ const indexSettings:IndicesCreateRequest = {
 					type: 'pattern_replace',
 					pattern: '[^a-zA-Z0-9]',
 					replacement: ''
+				},
+				/* Some Hindi letters can be typed as one or two characters, this always uses the two-character form. */
+				hindi_nukta_normalizer: {
+					type: 'mapping',
+					mappings: [
+						'\u0958 => \u0915\u093c',
+						'\u0959 => \u0916\u093c',
+						'\u095a => \u0917\u093c',
+						'\u095b => \u091c\u093c',
+						'\u095c => \u0921\u093c',
+						'\u095d => \u0922\u093c',
+						'\u095e => \u092b\u093c',
+						'\u095f => \u092f\u093c'
+					]
 				}
 			},
 			/*
@@ -112,6 +126,7 @@ const indexSettings:IndicesCreateRequest = {
 				*/
 				custom_standard: {
 					type: 'custom',
+					char_filter: ['hindi_nukta_normalizer'],
 					tokenizer: 'standard',
 					filter: ['asciifolding', 'lowercase', 'custom_stop_words_filter']
 				},
@@ -120,6 +135,7 @@ const indexSettings:IndicesCreateRequest = {
 				*/
 				ngrams_analyzer: {
 					type: 'custom',
+					char_filter: ['hindi_nukta_normalizer'],
 					tokenizer: 'ngram_tokenizer',
 					filter: ['asciifolding', 'lowercase', 'custom_stop_words_filter']
 				},
