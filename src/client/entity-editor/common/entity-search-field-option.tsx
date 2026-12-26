@@ -62,6 +62,26 @@ type Props = {
 	[propName: string]: any
 };
 
+const bookbrainzURLRegex =
+	/bookbrainz\.org\/\w+\/([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i;
+const musicbrainzAreaURLRegex =
+	/^(?:https?:\/\/)?(?:[\w-]+\.)?musicbrainz\.org\/area\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:[/?#].*)?$/i;
+
+function extractUUIDFromQuery(query: string, type: string | string[]): string {
+	const trimmedQuery = query.trim();
+	const bookbrainzMatch = bookbrainzURLRegex.exec(trimmedQuery);
+	if (bookbrainzMatch) {
+		return bookbrainzMatch[1].toLowerCase();
+	}
+	if (type === 'area' || (Array.isArray(type) && type.includes('Area'))) {
+		const musicbrainzAreaMatch = musicbrainzAreaURLRegex.exec(trimmedQuery);
+		if (musicbrainzAreaMatch) {
+			return musicbrainzAreaMatch[1].toLowerCase();
+		}
+	}
+	return query;
+}
+
 class EntitySearchFieldOption extends React.Component<Props> {
 	constructor(props: Props) {
 		super(props);
@@ -190,14 +210,8 @@ class EntitySearchFieldOption extends React.Component<Props> {
 				options: recentOptions
 			}];
 		}
-		let manipulatedQuery = query;
-		const bookbrainzURLRegex =
-			/bookbrainz\.org\/\w+\/([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/gi;
-		const regexpResults = bookbrainzURLRegex.exec(query);
-		if (regexpResults && regexpResults.length) {
-			manipulatedQuery = regexpResults[1];
-		}
-		if (isValidBBID(manipulatedQuery)) {
+		const manipulatedQuery = extractUUIDFromQuery(query, this.props.type);
+		if (this.props.type !== 'area' && isValidBBID(manipulatedQuery)) {
 			const entity = await request.get(`/search/entity/${manipulatedQuery}`).then((res) => res.body).catch(() => null);
 			if (entity && typeof this.props.onChange === 'function' && (_.snakeCase(entity.type) === this.props.type ||
 				(_.isArray(this.props.type) && this.props.type.includes(entity.type)))) {
