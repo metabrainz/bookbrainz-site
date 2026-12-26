@@ -186,6 +186,8 @@ function diffRevisionsWithParents(orm, entityRevisions, entityType) {
 			const entityBBID = revisionEntity.get('bbid');
 			const entity = await orm.func.entity.getEntity(orm, entityType, entityBBID);
 			const isEntityDeleted = !entity.dataId;
+			// diff() loads the aliases. A second fetch on the same model can
+			// replace the alias set while the diff is being computed.
 			try {
 				const parent = await revision.parent();
 				let isNew = false;
@@ -197,7 +199,7 @@ function diffRevisionsWithParents(orm, entityRevisions, entityType) {
 					changes: revision.diff(parent),
 					entity: revisionEntity,
 					entityAlias: dataId ?
-						revision.related('data').fetch({require: false, withRelated: ['aliasSet.defaultAlias', 'aliasSet.aliases']}) :
+						revision.related('data') :
 						orm.func.entity.getEntityParentAlias(
 							orm, entityType, revision.get('bbid')
 						),
@@ -213,7 +215,7 @@ function diffRevisionsWithParents(orm, entityRevisions, entityType) {
 					changes: revision.diff(null),
 					entity: revisionEntity,
 					entityAlias: dataId ?
-						revision.related('data').fetch({require: false, withRelated: ['aliasSet.defaultAlias', 'aliasSet.aliases']}) :
+						revision.related('data') :
 						orm.func.entity.getEntityParentAlias(
 							orm, entityType, revision.get('bbid')
 						),
