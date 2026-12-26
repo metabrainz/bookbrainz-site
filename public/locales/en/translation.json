@@ -302,7 +302,9 @@
       "dateFounded": "Date Founded"
     },
     "relationship": {
-      "newEntity": "New Entity"
+      "hideDescription": "Hide relationship description",
+      "newEntity": "New Entity",
+      "showDescription": "Show relationship description"
     },
     "relationshipAttribute": {
       "numberPlaceholder": "Enter a value"
