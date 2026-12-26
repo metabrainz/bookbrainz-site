@@ -27,10 +27,11 @@ import * as propHelpers from '../../client/helpers/props';
 import * as unifiedRoutes from '../routes/entity/process-unified-form';
 import * as utils from './utils';
 
-import type {Request as $Request, Response as $Response} from 'express';
+import type {Request as $Request, Response as $Response, NextFunction} from 'express';
 import {filterIdentifierTypesByEntityType, isValidBBID} from '../../common/helpers/utils';
 import EntityEditor from '../../client/entity-editor/entity-editor';
 import EntityMerge from '../../client/entity-editor/entity-merge';
+import type {EntityTypeString} from 'bookbrainz-data/lib/types/entity';
 import Layout from '../../client/containers/layout';
 import {Provider} from 'react-redux';
 import ReactDOMServer from 'react-dom/server';
@@ -39,6 +40,7 @@ import _ from 'lodash';
 import {createI18n} from '../../common/i18n/i18n';
 import {createStore} from 'redux';
 import {generateProps} from './props';
+import log from 'log';
 
 
 const {createRootReducer: ufCreateRootReducer} = UnifiedFormHelpers;
@@ -228,30 +230,36 @@ export function entityMergeMarkup(
 }
 
 
-/**
- * Callback for any transformations to the request body
- * @callback transformCallback
- * @param {object} body - request body
- */
-
-/**
- * Handler for create or edit actions
- * @callback transformCallback
- * @param {object} req - request object
- * @param {object} res - response object
- */
+// Express 4 does not forward rejected route promises to error middleware.
+function withSubmissionErrors(submit: (req: PassportRequest, res: $Response) => Promise<unknown>) {
+	return async function submitEntity(req: PassportRequest, res: $Response, next: NextFunction) {
+		try {
+			return await submit(req, res);
+		}
+		catch (err) {
+			if (res.headersSent) {
+				return next(err);
+			}
+			if (error.isSiteError(err)) {
+				return error.sendErrorAsJSON(res, err);
+			}
+			log.error(err);
+			return error.sendErrorAsJSON(res, new error.SiteError());
+		}
+	};
+}
 
 /**
  * Makes a middleware handler for create or edit actions on entities.
  * @param {string} entityType - entity type
- * @param {transformCallback} transformNewForm - callback for transformations
+ * @param {Function} transformNewForm - callback for transformations
  * @param {(string|string[])} propertiesToPick - props from transformed
  * request body to pick.
- * @param {boolean} isMergeHandler - Wether the submission was from a /merge/handler route
- * @returns {createOrEditHandler} createOrEditHandler - middleware handler
+ * @param {boolean} isMergeHandler - Whether the submission was from a /merge/handler route
+ * @returns {Function} middleware handler
  */
 export function makeEntityCreateOrEditHandler(
-	entityType: string,
+	entityType: Uncapitalize<EntityTypeString>,
 	transformNewForm: (data: Record<string, unknown>) => Record<string, unknown>,
 	propertiesToPick: string | string[],
 	isMergeHandler = false
@@ -259,15 +267,11 @@ export function makeEntityCreateOrEditHandler(
 	const entityName = _.upperFirst(entityType);
 	const validate = getValidator(entityType);
 
-	return function createOrEditHandler(
-		req: PassportRequest,
-		res: $Response
-	) {
+	return withSubmissionErrors((req, res) => {
 		const {mergeQueue} = req.session;
 		const isMergeOperation = isMergeHandler && mergeQueue && _.size(mergeQueue.mergingEntities) >= 2;
 		if (!validate(req.body, null, isMergeOperation)) {
-			const err = new error.FormSubmissionError();
-			error.sendErrorAsJSON(res, err);
+			throw new error.FormSubmissionError();
 		}
 
 		req.body = transformNewForm(req.body);
@@ -275,7 +279,7 @@ export function makeEntityCreateOrEditHandler(
 		return entityRoutes.handleCreateOrEditEntity(
 			req, res, entityName, _.pick(req.body, propertiesToPick), isMergeOperation
 		);
-	};
+	});
 }
 
 /**
@@ -408,25 +412,12 @@ function validateUnifiedForm(body:Record<string, any>):boolean {
 	return true;
 }
 
-/**
- * Middleware for handling unified form submission
- * @param {object} req - Request object
- * @param {object} res - Response object
- */
-
-export async function createEntitiesHandler(
-	req:$Request,
-	res:$Response
-) {
+export const createEntitiesHandler = withSubmissionErrors(async (req, res) => {
 	const {orm} = req.app.locals;
-	// generate the state for current entity
-	 req.body = await unifiedRoutes.preprocessForm(req.body, orm);
-	// validating the uf state
 	if (!validateUnifiedForm(req.body)) {
-		const err = new error.FormSubmissionError();
-		return error.sendErrorAsJSON(res, err);
+		throw new error.FormSubmissionError();
 	}
-	// transforming uf state into separate entity state
+	req.body = await unifiedRoutes.preprocessForm(req.body, orm);
 	req.body = unifiedRoutes.transformForm(req.body);
-	return unifiedRoutes.handleCreateMultipleEntities(req as PassportRequest, res);
-}
+	return unifiedRoutes.handleCreateMultipleEntities(req, res);
+});

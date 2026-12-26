@@ -1,7 +1,6 @@
 /* eslint-disable no-await-in-loop */
 import * as achievement from '../../helpers/achievement';
 import type {Request as $Request, Response as $Response} from 'express';
-import {FormSubmissionError, sendErrorAsJSON} from '../../../common/helpers/error';
 import {_bulkIndexEntities, getDocumentToIndex} from '../../../common/helpers/search';
 import {authorToFormState, transformNewForm as authorTransform} from './author';
 import {editionGroupToFormState, transformNewForm as editionGroupTransform} from './edition-group';
@@ -13,6 +12,7 @@ import {workToFormState, transformNewForm as workTransform} from './work';
 import type {
 	EntityTypeString
 } from 'bookbrainz-data/lib/types/entity';
+import {FormSubmissionError} from '../../../common/helpers/error';
 import _ from 'lodash';
 import log from 'log';
 import {processSingleEntity} from './entity';
@@ -183,16 +183,10 @@ export async function handleCreateMultipleEntities(
 	// first, process all entities
 	const processedEntities = [];
 	const processedAchievements = [];
-	try {
-		for (const entityKey in body) {
-			if (Object.prototype.hasOwnProperty.call(body, entityKey)) {
-				processedEntities.push(await processEntity(entityKey));
-			}
+	for (const entityKey in body) {
+		if (Object.prototype.hasOwnProperty.call(body, entityKey)) {
+			processedEntities.push(await processEntity(entityKey));
 		}
-	}
-	catch (err) {
-		log.error(err);
-		return sendErrorAsJSON(res, err);
 	}
 	// log achievements error if any
 	try {
