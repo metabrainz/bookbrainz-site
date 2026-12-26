@@ -373,7 +373,7 @@ async function processSprinter(orm, editorId) {
 	const {bookshelf} = orm;
 	const rawSql =
 		`SELECT * from bookbrainz.revision WHERE author_id=${editorId} \
-		and created_at > (SELECT CURRENT_DATE - INTERVAL '1 hour');`;
+		and created_at > (now() AT TIME ZONE 'utc') - INTERVAL '1 hour';`;
 
 	const out = await bookshelf.knex.raw(rawSql);
 	const tiers = [
