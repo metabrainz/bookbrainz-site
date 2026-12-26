@@ -204,6 +204,7 @@ function diffRevisionsWithParents(orm, entityRevisions, entityType) {
 					isDeletion,
 					isEntityDeleted,
 					isNew,
+					parent,
 					revision
 				});
 			}

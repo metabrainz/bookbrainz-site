@@ -172,78 +172,23 @@ function formatAlias(change) {
 	return null;
 }
 
-function formatNewIdentifierSet(change) {
-	const {rhs} = change;
-	if (rhs.identifiers && rhs.identifiers.length > 0) {
-		return [base.formatRow(
-			'N', 'Identifiers', null, rhs.identifiers.map(
-				(identifier) => `${identifier.type && identifier.type.label}: ${identifier.value}`
-			)
-		)];
+function formatIdentifierChanges(before, after) {
+	function key({typeId, value}) {
+		return `${typeId}:${value}`;
 	}
 
-	return [];
-}
-
-function formatIdentifierAddOrDelete(change) {
-	return [
-		base.formatChange(
-			change.item,
-			`Identifier ${change.index}`,
-			(side) => side && [`${side.type.label}: ${side.value}`]
-		)
-	];
-}
-
-function formatIdentifierModified(change) {
-	if (change.path.length > 3 && change.path[3] === 'value') {
-		return [
-			base.formatChange(
-				change,
-				`Identifier ${change.path[2]} -> Value`,
-				(side) => side && [side]
-			)
-		];
+	function unmatched(groups, otherGroups) {
+		// Match each copy once, so removing a duplicate still shows up.
+		const items = _.flatMap(groups, (group, id) => group.slice(otherGroups[id]?.length ?? 0));
+		return items.length ? items.map(({type, typeId, value}) => `${type?.label ?? typeId}: ${value}`) : null;
 	}
 
-	const REQUIRED_DEPTH = 4;
-	if (change.path.length > REQUIRED_DEPTH && change.path[3] === 'type' &&
-			change.path[4] === 'label') {
-		return [
-			base.formatChange(
-				change,
-				`Identifier ${change.path[2]} -> Type`,
-				(side) => side && [side]
-			)
-		];
-	}
-
-	return [];
-}
-
-function formatIdentifier(change) {
-	const identifierSetAdded =
-		change.kind === 'N' && _.isEqual(change.path, ['identifierSet']);
-	if (identifierSetAdded) {
-		return formatNewIdentifierSet(change);
-	}
-
-	const identifierSetChanged =
-		change.path.length > 1 && change.path[0] === 'identifierSet' &&
-		change.path[1] === 'identifiers';
-	if (identifierSetChanged) {
-		if (change.kind === 'A') {
-			// Identifier added to or deleted from set
-			return formatIdentifierAddOrDelete(change);
-		}
-
-		if (change.kind === 'E') {
-			// Entry in identifier set changed
-			return formatIdentifierModified(change);
-		}
-	}
-
-	return null;
+	const previous = _.groupBy(before, key);
+	const current = _.groupBy(after, key);
+	return base.formatRow(
+		'E', 'Identifiers',
+		unmatched(previous, current), unmatched(current, previous)
+	);
 }
 
 function formatRelationshipAttributeAddOrDelete(relationshipAttributes) {
@@ -380,13 +325,6 @@ function formatEntityChange(entity, change) {
 		return formatAlias(change);
 	}
 
-	const identifierChanged =
-		_.isEqual(change.path, ['identifierSet']) ||
-		_.isEqual(change.path.slice(0, 2), ['identifierSet', 'identifiers']);
-	if (identifierChanged) {
-		return formatIdentifier(change);
-	}
-
 	const relationshipChanged =
 		_.isEqual(change.path, ['relationshipSet']) ||
 		_.isEqual(change.path.slice(0, 2), ['relationshipSet', 'relationships']);
@@ -458,12 +396,22 @@ export function formatEntityDiffs(diffs, entityType, entityFormatter) {
 			return formattedDiff;
 		}
 
-		const rawChangeSets = diff.changes.map(
+		const [identifierChanges, otherChanges] = _.partition(
+			diff.changes, (change) => change.path[0] === 'identifierSet'
+		);
+		const rawChangeSets = otherChanges.map(
 			(change) =>
 				formatEntityChange(diff.entity, change) || (
 					entityFormatter && entityFormatter(change)
 				)
 		);
+
+		if (identifierChanges.length) {
+			// revision.diff() has already loaded both identifier sets.
+			const before = diff.parent?.related('data').related('identifierSet').toJSON().identifiers;
+			const after = formattedDiff.entityRevision.data?.identifierSet?.identifiers;
+			rawChangeSets.push(formatIdentifierChanges(before, after));
+		}
 
 		formattedDiff.changes = _.sortBy(
 			_.flatten(_.compact(rawChangeSets)),
