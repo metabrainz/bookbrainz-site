@@ -538,6 +538,7 @@ const es6ImportRules = {
 				'**/data/**',
 				'**/config/**',
 				'**/test/**',
+				'kysely/helpers/postgres',
 				'react-dom/client',
 				'react-dom/server',
 				'**/react-select/*'

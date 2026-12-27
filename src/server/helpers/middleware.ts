@@ -24,13 +24,16 @@ import * as commonUtils from '../../common/helpers/utils';
 import * as error from '../../common/helpers/error';
 import * as utils from '../helpers/utils';
 import type {Response as $Response, NextFunction, Request} from 'express';
+import type {DB, RelationshipTypeAttributeType} from 'bookbrainz-data/lib/types/schema';
 import {ENTITY_TYPES, getRelationshipTargetBBIDByTypeId} from '../../client/helpers/entity';
 import {getAcceptedLanguageCodes, getAvailableLocales, loadTranslation, parseAcceptLanguage} from './i18n';
 import {getWikipediaExtract, selectWikipediaPage} from './wikimedia';
 
+import type {ORM} from 'bookbrainz-data';
 import _ from 'lodash';
 import {getReviewsFromCB} from './critiquebrainz';
 import {getWikidataId} from '../../common/helpers/wikimedia';
+import {jsonArrayFrom} from 'kysely/helpers/postgres';
 import log from 'log';
 import {resolveActiveLocale} from '../../common/i18n/languages';
 
@@ -39,15 +42,24 @@ interface $Request extends Request {
 	user: any
 }
 
-function makeLoader(modelName, propName, sortFunc?, relations = []) {
+type OrderBy<TableName extends keyof DB> = {
+	column: Extract<keyof DB[TableName], string>,
+	direction: 'asc' | 'desc'
+};
+
+function makeLoaderKysely<TableName extends keyof DB>(
+	tableName: TableName,
+	propName: string,
+	orderBy: OrderBy<TableName>[] = []
+) {
 	return async function loaderFunc(req: $Request, res: $Response, next: NextFunction) {
 		try {
-			const {orm}: any = req.app.locals;
-			const model = orm[modelName];
-			const results = await model.fetchAll({withRelated: [...relations]});
-			const resultsSerial = results.toJSON();
-			res.locals[propName] =
-				sortFunc ? resultsSerial.sort(sortFunc) : resultsSerial;
+			const {orm} = req.app.locals as {orm: ORM};
+			let query = orm.kysely.selectFrom<keyof DB>(tableName);
+			for (const {column, direction} of orderBy) {
+				query = query.orderBy(orm.kysely.dynamic.ref(column), direction);
+			}
+			res.locals[propName] = await query.selectAll().execute();
 		}
 		catch (err) {
 			return next(err);
@@ -58,37 +70,68 @@ function makeLoader(modelName, propName, sortFunc?, relations = []) {
 }
 
 
-export const loadAuthorTypes = makeLoader('AuthorType', 'authorTypes');
-export const loadEditionFormats = makeLoader('EditionFormat', 'editionFormats');
+export const loadAuthorTypes = makeLoaderKysely('authorType', 'authorTypes');
+export const loadEditionFormats = makeLoaderKysely('editionFormat', 'editionFormats');
 export const loadEditionStatuses =
-	makeLoader('EditionStatus', 'editionStatuses');
+	makeLoaderKysely('editionStatus', 'editionStatuses');
 export const loadIdentifierTypes =
-	makeLoader('IdentifierType', 'identifierTypes');
+	makeLoaderKysely('identifierType', 'identifierTypes');
 export const loadEditionGroupTypes =
-	makeLoader('EditionGroupType', 'editionGroupTypes');
-export const loadPublisherTypes = makeLoader('PublisherType', 'publisherTypes');
-export const loadWorkTypes = makeLoader('WorkType', 'workTypes');
+	makeLoaderKysely('editionGroupType', 'editionGroupTypes');
+export const loadPublisherTypes = makeLoaderKysely('publisherType', 'publisherTypes');
+export const loadWorkTypes = makeLoaderKysely('workType', 'workTypes');
 export const loadSeriesOrderingTypes =
-	makeLoader('SeriesOrderingType', 'seriesOrderingTypes');
-export const loadRelationshipTypes =
-	makeLoader('RelationshipType', 'relationshipTypes', null, ['attributeTypes']);
-export const loadParentRelationshipTypes =
-	makeLoader('RelationshipType', 'parentTypes');
-export const loadParentIdentifierTypes =
-	makeLoader('IdentifierType', 'parentTypes');
-export const loadRelationshipAttributeTypes =
-	makeLoader('RelationshipAttributeType', 'attributeTypes');
+	makeLoaderKysely('seriesOrderingType', 'seriesOrderingTypes');
 
-export const loadGenders =
-	makeLoader('Gender', 'genders', (a, b) => a.id > b.id);
+type RelationshipTypeJoinTables = {
+	relationship_type__attribute_type: RelationshipTypeAttributeType
+};
 
-export const loadLanguages = makeLoader('Language', 'languages', (a, b) => {
-	if (a.frequency !== b.frequency) {
-		return b.frequency - a.frequency;
+export async function loadRelationshipTypes(req: $Request, res: $Response, next: NextFunction) {
+	try {
+		const {orm} = req.app.locals as {orm: ORM};
+		const relationshipTypes = orm.kysely.withTables<RelationshipTypeJoinTables>()
+			.selectFrom('relationshipType')
+			.selectAll();
+		const query = relationshipTypes.select(eb => {
+			const attributeTypes = eb.selectFrom('relationshipAttributeType as attribute')
+				.innerJoin('relationship_type__attribute_type as mapping', 'mapping.attributeType', 'attribute.id')
+				.whereRef('mapping.relationshipType', '=', 'relationshipType.id')
+				.selectAll('attribute')
+				.distinct();
+			return jsonArrayFrom(attributeTypes).as('attributeTypes');
+		});
+
+		res.locals.relationshipTypes = await query.execute();
+	}
+	catch (err) {
+		return next(err);
 	}
 
-	return a.name.localeCompare(b.name);
-});
+	return next();
+}
+
+export const loadParentRelationshipTypes =
+	makeLoaderKysely('relationshipType', 'parentTypes');
+export const loadParentIdentifierTypes =
+	makeLoaderKysely('identifierType', 'parentTypes');
+export const loadRelationshipAttributeTypes =
+	makeLoaderKysely('relationshipAttributeType', 'attributeTypes');
+
+export const loadGenders = makeLoaderKysely(
+	'musicbrainz.gender',
+	'genders',
+	[{column: 'id', direction: 'asc'}]
+);
+
+export const loadLanguages = makeLoaderKysely(
+	'musicbrainz.language',
+	'languages',
+	[
+		{column: 'frequency', direction: 'desc'},
+		{column: 'name', direction: 'asc'}
+	]
+);
 
 export function loadSeriesItems(req: $Request, res: $Response, next: NextFunction) {
 	try {
