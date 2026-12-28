@@ -38,8 +38,10 @@ class ProfileForm extends React.Component {
 		super(props);
 
 		this.state = {
-			area: props.editor.area ?
-				props.editor.area : null,
+			areaOption: entityToOption(
+				injectDefaultAliasName(props.editor.area),
+				props.t
+			),
 			areaId: props.editor.area ?
 				props.editor.area.id : null,
 			bio: props.editor.bio,
@@ -126,7 +128,10 @@ class ProfileForm extends React.Component {
 	};
 
 	handleAreaChange = (option) => {
-		this.setState({areaId: option.id});
+		this.setState({
+			areaId: option ? option.id : null,
+			areaOption: option
+		});
 	};
 
 	getTitleOptionLabel(option) {
@@ -158,9 +163,7 @@ class ProfileForm extends React.Component {
 			title.unlockId = unlock.id;
 			return title;
 		});
-		const {area, genderId, titleId, name, bio} = this.state;
-
-		const transformedArea = injectDefaultAliasName(area);
+		const {areaOption, genderId, titleId, name, bio} = this.state;
 
 		let errorComponent = null;
 		if (this.state.error) {
@@ -223,10 +226,10 @@ class ProfileForm extends React.Component {
 
 									}
 									<SearchSelect
-										defaultValue={entityToOption(transformedArea, translate)}
 										label={translate('common.area')}
 										placeholder={translate('pages.profile.selectAreaPlaceholder')}
 										type="area"
+										value={areaOption}
 										onChange={this.handleAreaChange}
 									/>
 									<Form.Group>
