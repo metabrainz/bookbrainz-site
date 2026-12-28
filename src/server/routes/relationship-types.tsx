@@ -19,7 +19,9 @@ import * as middleware from '../helpers/middleware';
 import * as propHelpers from '../../client/helpers/props';
 import {camelCase, startCase, upperFirst} from 'lodash';
 import {escapeProps, generateProps} from '../helpers/props';
+import type {EntityType} from 'bookbrainz-data/lib/types/schema';
 import Layout from '../../client/containers/layout';
+import type {ORM} from 'bookbrainz-data';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import RelationshipTypeMatrix from '../../client/components/pages/relationship-type-matrix';
@@ -55,18 +57,18 @@ router.param('type2', middleware.checkValidEntityType);
 router.get('/:type1-:type2', async (req, res) => {
 	const {type1, type2} = req.params;
 
-	const EntityType1 = upperFirst(camelCase(type1));
-	const EntityType2 = upperFirst(camelCase(type2));
+	const firstEntityType = upperFirst(camelCase(type1)) as EntityType;
+	const secondEntityType = upperFirst(camelCase(type2)) as EntityType;
+	const {orm} = req.app.locals as {orm: ORM};
 
-	const {RelationshipType} = req.app.locals.orm;
-
-	const rows = await RelationshipType.query((qb) => {
-		// eslint-disable-next-line camelcase
-		qb.where({source_entity_type: EntityType1, target_entity_type: EntityType2})
-			// eslint-disable-next-line camelcase
-			.orWhere({source_entity_type: EntityType2, target_entity_type: EntityType1});
-	}).fetchAll();
-	const relationshipTypes = rows.toJSON();
+	const relationshipTypes = await orm.kysely
+		.selectFrom('relationshipType')
+		.selectAll()
+		.where(({and, or}) => or([
+			and({sourceEntityType: firstEntityType, targetEntityType: secondEntityType}),
+			and({sourceEntityType: secondEntityType, targetEntityType: firstEntityType})
+		]))
+		.execute();
 
 	const heading = `${startCase(type1)}-${startCase(type2)} relationship types`;
 	const props = generateProps(req, res, {
