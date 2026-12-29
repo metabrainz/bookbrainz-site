@@ -135,8 +135,31 @@ export async function preprocessForm(body:Record<string, any>, orm):Promise<Reco
 			}
 			// convert this state to normal entity-editor state
 			const oldFormState = entityToFormStateMap[_.camelCase(type)](currentEntity);
+			// drop incoming isAdded relationships that already exist on the entity
+			const existingRelationships = currentEntity.relationshipSet?.relationships;
+			const incomingRelationships = currentForm.relationshipSection?.relationships;
+			let formToMerge = currentForm;
+			if (existingRelationships && incomingRelationships) {
+				const existingKeys = new Set(
+					existingRelationships.map((rel) => `${rel.typeId ?? rel.type?.id}:${rel.sourceBbid}:${rel.targetBbid}`)
+				);
+				formToMerge = {
+					...currentForm,
+					relationshipSection: {
+						...currentForm.relationshipSection,
+						relationships: _.omitBy(
+							incomingRelationships,
+							(rel) =>
+								Boolean(rel?.isAdded) &&
+								existingKeys.has(
+									`${rel.relationshipType?.id}:${rel.sourceEntity?.bbid}:${rel.targetEntity?.bbid}`
+								)
+						)
+					}
+				};
+			}
 			// deep merge the old state with new one
-			return _.merge(oldFormState, currentForm);
+			return _.merge(oldFormState, formToMerge);
 		}
 		return currentForm;
 	}
