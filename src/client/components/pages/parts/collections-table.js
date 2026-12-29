@@ -166,7 +166,11 @@ class CollectionsTable extends React.Component {
 													{collection.name}
 												</a>
 											</td>
-											<td>{collection.description}</td>
+											<td>
+												<div className="collection-description">
+													{collection.description}
+												</div>
+											</td>
 											<td>{translate(`common.entityType.${_.camelCase(collection.entityType)}`)}</td>
 											<td>{collection.itemCount}</td>
 											{
