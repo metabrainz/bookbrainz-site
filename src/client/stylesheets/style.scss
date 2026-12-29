@@ -609,6 +609,15 @@ hr.wide {
     text-align: right;
 }
 
+.collection-description {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	line-clamp: 2;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+}
+
 @media only screen and (max-width: map-get($container-max-widths, "md")){
     .collection-page-buttons {
         text-align: center;
