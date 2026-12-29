@@ -191,9 +191,44 @@ function EntityLabel({entity}: {entity: any}) {
 	return <span title={translate('pages.entity.unnamedType', {bbid: entity.bbid, type: entityTypeLabel})}>{translate('common.unnamed')}</span>;
 }
 
+/**
+ * Returns the two-letter ISO 639-1 language code for an alias, if available.
+ * @param {object} alias - Alias object possibly containing a language relation.
+ * @returns {string|null} Two-letter language code or null.
+ */
+export function getAliasLanguageCode(alias) {
+	return alias?.language?.isoCode1 || null;
+}
+
+/**
+ * Returns the language code for an entity's default alias, falling back to
+ * the matching entry in aliasSet.aliases when defaultAlias.language is not loaded.
+ * @param {object} entity - Entity object.
+ * @returns {string|null} Two-letter language code or null.
+ */
+function getDefaultAliasLanguageCode(entity) {
+	const directCode = getAliasLanguageCode(entity.defaultAlias);
+	if (directCode) {
+		return directCode;
+	}
+	if (Array.isArray(entity.aliasSet?.aliases) && entity.defaultAlias?.id != null) {
+		const matchingAlias = entity.aliasSet.aliases.find(
+			(alias) => alias.id === entity.defaultAlias.id
+		);
+		return getAliasLanguageCode(matchingAlias);
+	}
+	return null;
+}
+
 // Defer fallback translations until React renders under the page's i18n provider.
 export function getEntityLabel(entity) {
-	return entity.defaultAlias ? `${entity.defaultAlias.name}` : <EntityLabel entity={entity}/>;
+	if (entity.defaultAlias) {
+		const lang = getDefaultAliasLanguageCode(entity);
+		return lang ?
+			<span lang={lang}>{entity.defaultAlias.name}</span> :
+			`${entity.defaultAlias.name}`;
+	}
+	return <EntityLabel entity={entity}/>;
 }
 
 export function getEditionReleaseDate(edition) {
@@ -258,7 +293,7 @@ export function getEntitySecondaryAliases(entity) {
 	if (entity.aliasSet && Array.isArray(entity.aliasSet.aliases) && entity.aliasSet.aliases.length > 1) {
 		const aliases = entity.aliasSet.aliases
 			.filter(item => item.id !== entity.defaultAlias.id)
-			.map((item) => <li key={item.id}>{item.name}</li>);
+			.map((item) => <li key={item.id} lang={getAliasLanguageCode(item)}>{item.name}</li>);
 		return <ul className="inline-aliases">{aliases}</ul>;
 	}
 

@@ -8,7 +8,9 @@
  */
 
 import {I18nextProvider, getI18n, setI18n} from 'react-i18next';
-import {entityToOption, getEntityLabelText} from '../../../../src/client/helpers/entity';
+import {
+	entityToOption, getAliasLanguageCode, getEntityLabel, getEntityLabelText, getEntitySecondaryAliases
+} from '../../../../src/client/helpers/entity';
 import EntityLink from '../../../../src/client/components/entity-link';
 import EntityTitle from '../../../../src/client/components/pages/entities/title';
 import React from 'react';
@@ -73,5 +75,75 @@ describe('Entity helper translations', () => {
 		);
 		expect(markup).to.contain('(unnamed)');
 		expect(markup).to.contain('Œuvre supprimé test-bbid');
+	});
+});
+
+describe('Entity alias language attributes', () => {
+	it('returns isoCode1 when present on an alias and null otherwise', () => {
+		expect(getAliasLanguageCode({language: {isoCode1: 'de'}})).to.equal('de');
+		expect(getAliasLanguageCode({language: {isoCode1: null}})).to.equal(null);
+		expect(getAliasLanguageCode({})).to.equal(null);
+	});
+
+	it('wraps default alias names in a span with lang when available', () => {
+		const germanEntity = {
+			bbid: 'german-bbid',
+			defaultAlias: {id: 1, language: {isoCode1: 'de'}, name: 'Der Prozess'},
+			type: 'Work'
+		};
+		expect(renderToStaticMarkup(getEntityLabel(germanEntity))).to.equal('<span lang="de">Der Prozess</span>');
+	});
+
+	it('falls back to aliasSet.aliases for default alias language when defaultAlias.language is missing', () => {
+		const entity = {
+			aliasSet: {
+				aliases: [
+					{id: 1, language: {isoCode1: 'fr'}, name: 'Le Petit Prince'},
+					{id: 2, language: {isoCode1: 'en'}, name: 'The Little Prince'}
+				]
+			},
+			bbid: 'prince-bbid',
+			defaultAlias: {id: 1, name: 'Le Petit Prince'},
+			type: 'Work'
+		};
+		expect(renderToStaticMarkup(getEntityLabel(entity))).to.equal('<span lang="fr">Le Petit Prince</span>');
+		expect(renderToStaticMarkup(getEntitySecondaryAliases(entity))).to.equal(
+			'<ul class="inline-aliases"><li lang="en">The Little Prince</li></ul>'
+		);
+	});
+
+	it('omits lang attribute when no isoCode1 language code is available', () => {
+		const untaggedEntity = {
+			aliasSet: {
+				aliases: [
+					{id: 1, language: null, name: 'Primary'},
+					{id: 2, language: {isoCode1: null}, name: 'Secondary'}
+				]
+			},
+			bbid: 'untagged-bbid',
+			defaultAlias: {id: 1, name: 'Primary'},
+			type: 'Work'
+		};
+		expect(getEntityLabel(untaggedEntity)).to.equal('Primary');
+		expect(renderToStaticMarkup(getEntitySecondaryAliases(untaggedEntity))).to.equal(
+			'<ul class="inline-aliases"><li>Secondary</li></ul>'
+		);
+	});
+
+	it('keeps entity icons outside the lang span in EntityLink', () => {
+		const englishI18n = createI18n('en', resources, ['en', 'fr']);
+		const germanEntity = {
+			bbid: 'german-bbid',
+			defaultAlias: {id: 1, language: {isoCode1: 'de'}, name: 'Der Prozess'},
+			type: 'Work'
+		};
+		const markup = renderToStaticMarkup(
+			<I18nextProvider i18n={englishI18n}>
+				<EntityLink entity={germanEntity}/>
+			</I18nextProvider>
+		);
+		expect(markup).to.contain('<span lang="de">Der Prozess</span>');
+		expect(markup).to.contain('<svg');
+		expect(markup.indexOf('<svg')).to.be.below(markup.indexOf('<span lang="de">'));
 	});
 });

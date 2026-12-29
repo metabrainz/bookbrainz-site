@@ -12,7 +12,7 @@ type EntityRevisionModel = ORM['AuthorRevision'] | ORM['EditionGroupRevision'] |
 
 // Bookshelf accepts `merge` and `remove` but its types do not list them, so the options are kept in a variable.
 // Without them rows that share an id would be merged: a revision can change several entities of one type.
-const fetchOptions = {merge: false, remove: false, require: false, withRelated: ['data.aliasSet.defaultAlias']};
+const fetchOptions = {merge: false, remove: false, require: false, withRelated: ['data.aliasSet.defaultAlias.language']};
 
 type RevisionEntity = {
 	bbid: string,

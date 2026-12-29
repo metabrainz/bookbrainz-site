@@ -149,7 +149,7 @@ export async function addRelationships(entity, relationshipSet, orm) {
 		const model = commonUtils.getEntityModelByType(orm, relEntity.type);
 
 		return model.forge({bbid: redirectBbid})
-			.fetch({require: false, withRelated: ['defaultAlias'].concat(utils.getAdditionalRelations(relEntity.type))});
+			.fetch({require: false, withRelated: ['defaultAlias.language'].concat(utils.getAdditionalRelations(relEntity.type))});
 	}
 
 	entity.relationships = relationshipSet ?
