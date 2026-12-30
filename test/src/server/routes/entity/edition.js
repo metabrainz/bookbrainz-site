@@ -1,7 +1,11 @@
-import {createEdition, createEditor, getRandomUUID, seedInitialState, truncateEntities} from '../../../../test-helpers/create-entities';
+import * as search from '../../../../../src/common/helpers/search';
+import {baseState, createEdition, createEditor, getRandomUUID, seedInitialState, truncateEntities} from '../../../../test-helpers/create-entities';
 import {app} from '../../../../fixtures/server';
 import chai from 'chai';
 import chaiHttp from 'chai-http';
+import {getEntityByBBID} from '../../../../../src/common/helpers/utils';
+import orm from '../../../../bookbrainz-data';
+import {stub} from 'sinon';
 
 
 chai.use(chaiHttp);
@@ -24,6 +28,88 @@ describe('Edition routes with entity editing priv', () => {
 		await agent.get('/cb');
 	});
 	after(truncateEntities);
+
+	describe('Edition search indexing', () => {
+		const isbn = '0-415-92484-7';
+		let edition;
+		let form;
+		let indexStub;
+		let isbnType;
+		let language;
+
+		before(async () => {
+			language = await new orm.Language().fetch({require: true});
+			isbnType = await new orm.IdentifierType({
+				description: 'ISBN-10',
+				displayTemplate: '{{value}}',
+				entityType: 'Edition',
+				label: 'ISBN-10',
+				validationRegex: '^[0-9X-]+$'
+			}).save(null, {method: 'insert'});
+		});
+
+		beforeEach(async () => {
+			indexStub = stub(search.getClient(), 'index').resolves({});
+			form = {
+				...baseState,
+				editionSection: {authorCreditEnable: false, pages: 240},
+				identifierEditor: {n0: {type: isbnType.id, value: isbn}},
+				nameSection: {...baseState.nameSection, language: language.id}
+			};
+			const created = await agent.post('/edition/create/handler').send(form);
+			expect(created).to.have.status(200);
+			edition = created.body;
+			form.nameSection.id = edition.defaultAlias.id;
+			form.editionSection.editionGroup = {id: edition.editionGroupBbid};
+		});
+
+		afterEach(() => indexStub.restore());
+
+		function indexedIdentifiers() {
+			// Creating an edition can also index its automatically created edition group.
+			const write = indexStub.getCalls().findLast(({firstArg}) => firstArg.id === edition.bbid);
+			expect(write, 'expected an index request for this edition').to.exist;
+			return write.firstArg.body.identifiers;
+		}
+
+		async function editEdition() {
+			indexStub.resetHistory();
+			const edited = await agent.post(`/edition/${edition.bbid}/edit/handler`).send(form);
+			expect(edited).to.have.status(200);
+			return getEntityByBBID(orm, edition.bbid);
+		}
+
+		it('indexes the ISBN of a new edition', () => {
+			expect(indexedIdentifiers()).to.deep.equal([{value: isbn}]);
+		});
+
+		it('keeps the ISBN in the search document after a page-count edit', async () => {
+			const original = await getEntityByBBID(orm, edition.bbid);
+			expect(original.pages).to.equal(240);
+			expect(original.identifierSet.identifiers.map(({value}) => value)).to.deep.equal([isbn]);
+
+			form.editionSection.pages = 241;
+			const saved = await editEdition();
+			expect(saved.pages).to.equal(241);
+			expect(saved.identifierSet.identifiers.map(({value}) => value)).to.deep.equal([isbn]);
+			expect(indexedIdentifiers()).to.deep.equal([{value: isbn}]);
+		});
+
+		it('indexes only the replacement ISBN after an edit', async () => {
+			const replacement = '0-7486-0621-1';
+			form.identifierEditor.n0.value = replacement;
+			const saved = await editEdition();
+			expect(saved.identifierSet.identifiers.map(({value}) => value)).to.deep.equal([replacement]);
+			expect(indexedIdentifiers()).to.deep.equal([{value: replacement}]);
+		});
+
+		it('clears the indexed ISBN when the last identifier is removed', async () => {
+			form.identifierEditor = {};
+			const saved = await editEdition();
+			expect(saved.identifierSetId).to.be.null;
+			expect(indexedIdentifiers()).to.deep.equal([]);
+		});
+	});
 
 	it('should throw an error if requested BBID is invalid', (done) => {
 		agent
