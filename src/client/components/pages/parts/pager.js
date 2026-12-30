@@ -122,7 +122,7 @@ class PagerElement extends React.Component {
 					results: newResultsArray,
 					size: newSize
 				});
-				this.props.searchResultsCallback(newResultsArray);
+				this.props.searchResultsCallback(newResultsArray, data.total);
 			});
 	}
 

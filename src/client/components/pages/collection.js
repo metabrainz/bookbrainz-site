@@ -34,7 +34,7 @@ import request from 'superagent';
 
 const {Alert, Badge, Button, Col, Row} = bootstrap;
 
-function CollectionAttributes({collection, t: translate}) {
+function CollectionAttributes({collection, entityCount, t: translate}) {
 	return (
 		<div>
 			{
@@ -77,7 +77,7 @@ function CollectionAttributes({collection, t: translate}) {
 				</Col>
 				<Col lg={3}>
 					<dt>{translate('pages.collection.numberOfEntities', {type: translate(`common.entityType.${_.camelCase(collection.entityType)}_other`)})}</dt>
-					<dd>{collection.items.length}</dd>
+					<dd>{entityCount}</dd>
 				</Col>
 				<Col lg={3}>
 					<dt>{translate('pages.collection.createdAt')}</dt>
@@ -94,6 +94,7 @@ function CollectionAttributes({collection, t: translate}) {
 CollectionAttributes.displayName = 'CollectionAttributes';
 CollectionAttributes.propTypes = {
 	collection: PropTypes.object.isRequired,
+	entityCount: PropTypes.number.isRequired,
 	// eslint-disable-next-line id-length
 	t: PropTypes.func.isRequired
 };
@@ -103,6 +104,7 @@ class CollectionPage extends React.Component {
 		super(props);
 		this.state = {
 			entities: this.props.entities,
+			entityCount: this.props.collection.items.length,
 			message: {
 				text: null,
 				type: null
@@ -125,8 +127,8 @@ class CollectionPage extends React.Component {
 		this.closeAddEntityModalShowMessageAndRefreshTable = this.closeAddEntityModalShowMessageAndRefreshTable.bind(this);
 	}
 
-	searchResultsCallback(newResults) {
-		this.setState({entities: newResults});
+	searchResultsCallback(newResults, total = this.state.entityCount) {
+		this.setState({entities: newResults, entityCount: total});
 	}
 
 	toggleRow(bbid) {
@@ -253,7 +255,11 @@ class CollectionPage extends React.Component {
 					<Col lg={10}>
 						<h1>{this.props.collection.name}</h1>
 						<hr/>
-						<CollectionAttributes collection={this.props.collection} t={translate}/>
+						<CollectionAttributes
+							collection={this.props.collection}
+							entityCount={this.state.entityCount}
+							t={translate}
+						/>
 					</Col>
 				</Row>
 				<EntityTable {...propsForTable}/>
