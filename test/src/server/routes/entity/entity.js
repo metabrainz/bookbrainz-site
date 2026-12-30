@@ -1,6 +1,6 @@
-import {baseState, createAuthor, createEditor, createWork, getRandomUUID, truncateEntities} from '../../../../test-helpers/create-entities';
+import {baseState, createAuthor, createEditor, createRelationshipType, createWork, getRandomUUID, truncateEntities} from '../../../../test-helpers/create-entities';
 import {createEntitiesHandler, makeEntityCreateOrEditHandler} from '../../../../../src/server/helpers/entityRouteUtils';
-import {deleteRelationships, getDefaultAliasIndex, processMergeOperation} from '../../../../../src/server/routes/entity/entity';
+import {deleteRelationships, getDefaultAliasIndex, processMergeOperation, processSingleEntity} from '../../../../../src/server/routes/entity/entity';
 
 import chai from 'chai';
 import chaiAsPromised from 'chai-as-promised';
@@ -550,5 +550,57 @@ describe('processMergeOperation', () => {
 		expect(modifiedRelationshipSets).to.haveOwnProperty(relatedEntityBBID);
 		// Removing the only relationship of an entity should set the relationshipSetId to 'null'
 		expect(modifiedRelationshipSets[relatedEntityBBID]).to.be.null;
+	});
+
+	it('removes every merged-away relationship from a shared neighbor and keeps its other relationships', async () => {
+		const survivor = await Author.forge({bbid: author1BBID}).fetch({
+			withRelated: ['aliasSet.aliases', 'annotation', 'disambiguation', 'identifierSet', 'relationshipSet']
+		});
+		const secondSource = await createAuthor();
+		const unrelatedAuthor = await createAuthor();
+		const work = await createWork();
+		const editor = await createEditor();
+		const typeId = await createRelationshipType();
+		const authorModels = [author2, secondSource, unrelatedAuthor];
+
+		await bookshelf.knex.transaction(async (transacting) => {
+			const revision = await Revision.forge({authorId: editor.id}).save(null, {transacting});
+			const workRelationshipSet = await RelationshipSet.forge().save(null, {transacting});
+			const relationshipIds = await Promise.all(authorModels.map(async (author) => {
+				const relationship = await Relationship.forge({
+					sourceBbid: author.get('bbid'),
+					targetBbid: work.get('bbid'),
+					typeId
+				}).save(null, {transacting});
+				const authorRelationshipSet = await RelationshipSet.forge().save(null, {transacting});
+				await authorRelationshipSet.relationships().attach(relationship.id, {transacting});
+				await author.save({
+					relationshipSetId: authorRelationshipSet.id,
+					revisionId: revision.id
+				}, {transacting});
+				return relationship.id;
+			}));
+			await workRelationshipSet.relationships().attach(relationshipIds, {transacting});
+			await work.save({relationshipSetId: workRelationshipSet.id, revisionId: revision.id}, {transacting});
+		});
+
+		const mergingEntities = Object.fromEntries(
+			[survivor, author2, secondSource].map(author => [author.get('bbid'), author.toJSON()])
+		);
+		const aliasSet = survivor.related('aliasSet');
+		const aliases = aliasSet.related('aliases').toJSON().map(alias => ({
+			...alias,
+			default: alias.id === aliasSet.get('defaultAliasId')
+		}));
+		await bookshelf.knex.transaction(transacting => processSingleEntity(
+			{aliases, relationships: []}, survivor.toJSON(), {mergeQueue: {mergingEntities}},
+			'Author', orm, {id: editor.id}, {}, true, transacting
+		));
+
+		const savedWork = await Work.forge({bbid: work.get('bbid')})
+			.fetch({withRelated: 'relationshipSet.relationships'});
+		const savedRelationships = savedWork.related('relationshipSet').related('relationships').toJSON();
+		expect(savedRelationships.map(relationship => relationship.sourceBbid))
+			.to.deep.equal([unrelatedAuthor.get('bbid')]);
 	});
 });

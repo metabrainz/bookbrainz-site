@@ -495,7 +495,8 @@ export async function processMergeOperation(orm, transacting, session, mainEntit
 	if (!_.includes(mergingEntitiesBBIDs, currentEntityBBID)) {
 		throw new Error('Entity being merged into does not appear in merge queue, aborting');
 	}
-	const entitiesToMergeBBIDs = _.without(Object.keys(mergingEntities), currentEntityBBID);
+	const entitiesToMergeBBIDs = _.without(mergingEntitiesBBIDs, currentEntityBBID);
+	const mergedBBIDs = new Set(entitiesToMergeBBIDs);
 	let allEntitiesReturnArray = allEntities;
 	// fetch entities we're merging to add them to to the array of modified entities
 	const entitiesToMerge = _.values(mergingEntities).filter(({bbid}) => bbid !== currentEntityBBID);
@@ -517,8 +518,7 @@ export async function processMergeOperation(orm, transacting, session, mainEntit
 			/** Find relationships with entities being merge and remove them from set */
 			const relationshipsToRemove = refreshedrelationshipSet
 				.related('relationships').toJSON()
-				.filter(({sourceBbid, targetBbid}) => _.includes(entitiesToMergeBBIDs, sourceBbid) ||
-						_.includes(entitiesToMergeBBIDs, targetBbid))
+				.filter(({sourceBbid, targetBbid}) => mergedBBIDs.has(sourceBbid) || mergedBBIDs.has(targetBbid))
 				.map(({id}) => id);
 			if (relationshipsToRemove.length) {
 				await refreshedrelationshipSet
@@ -528,66 +528,33 @@ export async function processMergeOperation(orm, transacting, session, mainEntit
 		}
 	}));
 
-	/**
-	 * Fetch each merged entity, get its relationships, then fetch the related entity for each relationship.
-	 * Then on the related entity's side, remove any relationship with merged entities from its relationship set
-	 */
-	await Promise.all(entitiesModelsToMerge.map(
-		async entity => {
-			const entityBBID = entity.get('bbid');
-			const relationshipSet = await entity.relationshipSet()
-				.fetch({require: false, transacting, withRelated: 'relationships'});
-			if (!relationshipSet) {
-				return;
-			}
-			const relationships = relationshipSet.related('relationships').toJSON();
-
-			const otherEntitiesToFetch = relationships
-				.reduce((accumulator, relationship) => {
-					if (relationship.sourceBbid === entityBBID) {
-						accumulator.push(relationship.targetBbid);
-					}
-					else if (relationship.targetBbid === entityBBID) {
-						accumulator.push(relationship.sourceBbid);
-					}
-					return accumulator;
-				}, [])
-				// Ignore entities that already have a modified relationshipSet (dealed with above)
-				.filter(bbid => !_.includes(_.keys(relationshipSets), bbid));
-
-			await Promise.all(otherEntitiesToFetch.map(
-				async (bbid) => {
-					const otherEntity = await getEntityByBBID(orm, transacting, bbid);
-
-					const otherEntityRelationshipSet = await entity.relationshipSet()
-						.fetch({require: false, transacting, withRelated: 'relationships'});
-					if (!otherEntityRelationshipSet) {
-						return;
-					}
-					const otherEntityRelationships = otherEntityRelationshipSet.related('relationships').toJSON();
-
-					let relsHaveChanged = false;
-					// Mark relationships with entity being merged as removed
-					otherEntityRelationships.forEach((rel) => {
-						if (entityBBID === rel.sourceBbid || entityBBID === rel.targetBbid) {
-							_.set(rel, 'isRemoved', true);
-							relsHaveChanged = true;
-						}
-					});
-
-					// If there's a difference, apply the new relationships array without rels to merged entity
-					if (relsHaveChanged) {
-						const updatedRelationshipSets = await orm.func.relationship.updateRelationshipSets(
-							orm, transacting, otherEntityRelationshipSet, otherEntityRelationships
-						);
-						// Make sure the entity is later updated with its new relationshipSet id
-						allEntitiesReturnArray = _.unionBy(allEntitiesReturnArray, [otherEntity], 'id');
-						_.assign(relationshipSets, _.pick(updatedRelationshipSets, bbid));
-					}
-				}
-			));
-		}
+	const mergedRelationshipSets = await Promise.all(entitiesModelsToMerge.map(entity =>
+		entity.relationshipSet().fetch({require: false, transacting, withRelated: 'relationships'})
 	));
+	const mergedRelationships = _.flatMap(_.compact(mergedRelationshipSets),
+		relationshipSet => relationshipSet.related('relationships').toJSON());
+	const relationshipsToRemove = _.uniqBy(mergedRelationships, 'id')
+		.filter(({sourceBbid, targetBbid}) => {
+			const sourceIsMerged = mergedBBIDs.has(sourceBbid);
+			if (sourceIsMerged === mergedBBIDs.has(targetBbid)) {
+				return false;
+			}
+			const neighborBBID = sourceIsMerged ? targetBbid : sourceBbid;
+			return !_.has(relationshipSets, neighborBBID);
+		})
+		.map(relationship => ({...relationship, isRemoved: true}));
+
+	if (relationshipsToRemove.length) {
+		// Apply all removals together so each shared neighbor gets a single replacement set.
+		const updatedRelationshipSets = await orm.func.relationship.updateRelationshipSets(
+			orm, transacting, null, relationshipsToRemove
+		);
+		const neighborRelationshipSets = _.omit(updatedRelationshipSets, entitiesToMergeBBIDs);
+		const neighborBBIDs = _.without(Object.keys(neighborRelationshipSets), currentEntityBBID);
+		const neighbors = await Promise.all(neighborBBIDs.map(bbid => getEntityByBBID(orm, transacting, bbid)));
+		allEntitiesReturnArray = _.unionBy(allEntitiesReturnArray, neighbors, 'id');
+		_.assign(relationshipSets, neighborRelationshipSets);
+	}
 
 	/** Special cases per entity type*/
 
