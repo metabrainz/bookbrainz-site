@@ -1163,9 +1163,14 @@ export async function processSingleEntity(formBody, JSONEntity, reqSession,
 			editorJSON.id, body.note
 		);
 
-		/* We need to load the aliases for search reindexing and refresh it (otherwise 'type' is missing for new entities)*/
-		await savedMainEntity.refresh({transacting, withRelated: ['aliasSet.aliases', 'defaultAlias.language',
-			'relationshipSet.relationships.source', 'relationshipSet.relationships.target', 'relationshipSet.relationships.type', 'annotation']});
+		// A BBID can match several revisions. Load the one we just saved with its search data.
+		await savedMainEntity.where('revision_id', newRevision.get('id')).refresh({
+			transacting,
+			withRelated: [
+				'aliasSet.aliases', 'defaultAlias.language', 'identifierSet.identifiers', 'annotation',
+				'relationshipSet.relationships.source', 'relationshipSet.relationships.target', 'relationshipSet.relationships.type'
+			]
+		});
 
 		if (isNew && savedMainEntity.get('type') === 'Edition') {
 			/* fetch and reindex EditionGroups that may have been created automatically by the ORM and not indexed */
