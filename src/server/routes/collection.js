@@ -193,7 +193,7 @@ router.get('/:collectionId/paginate', auth.isAuthenticatedForCollectionView, asy
 			...await orm.func.entity.getEntity(orm, collection.entityType, item.bbid, relations)
 		}));
 		const entities = await Promise.all(entitiesPromise);
-		res.send(entities);
+		res.send({results: entities, total: collection.items.length});
 	}
 	catch (err) {
 		log.debug(err);
