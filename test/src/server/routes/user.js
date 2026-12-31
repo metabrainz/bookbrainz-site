@@ -80,6 +80,25 @@ describe('GET /user/:username', () => {
 			expect(res.status).to.equal(301);
 			expect(res).to.redirectTo(`/editor/${specialEditor.get('id')}`);
 		});
+
+		it('should handle usernames with literal percent signs (encoded as %25)', async () => {
+			const res = await chai.request(app)
+				.get('/user/100%25');
+
+			expect(res.status).to.equal(404);
+			expect(res.res.statusMessage).to.equal('Editor not found');
+		});
+
+		it('should not double-decode double-encoded characters (%2520)', async () => {
+			const specialEditor = await createEditor('2938449', 1, 'foo%20bar');
+
+			const res = await chai.request(app)
+				.get('/user/foo%2520bar')
+				.redirects(0);
+
+			expect(res.status).to.equal(301);
+			expect(res).to.redirectTo(`/editor/${specialEditor.get('id')}`);
+		});
 	});
 });
 
