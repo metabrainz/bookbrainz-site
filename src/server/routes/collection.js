@@ -94,6 +94,13 @@ function getEntityRelations(entityType) {
 	return relations[entityType];
 }
 
+async function attachAuthorsToWorks(entities, orm) {
+	const workBBIDs = entities.map(entity => entity.bbid);
+	const authorsData = await orm.func.work.loadAuthorNames(orm, workBBIDs);
+	const authorsDataGroupedByWorkBBID = groupBy(authorsData, 'workbbid');
+	return addAuthorsDataToWorks(authorsDataGroupedByWorkBBID, entities);
+}
+
 router.get('/create', auth.isAuthenticated, (req, res) => {
 	const props = generateProps(req, res, {});
 	const script = '/js/collection/create.js';
@@ -140,10 +147,7 @@ router.get('/:collectionId', auth.isAuthenticatedForCollectionView, async (req, 
 		const isCollaborator = req.user && collection.collaborators.filter(collaborator => collaborator.id === req.user.id).length;
 		const userId = req.user ? parseInt(req.user.id, 10) : null;
 		if (collection.entityType === 'Work') {
-			const workBBIDs = entities.map(entity => entity.bbid);
-			const authorsData = await orm.func.work.loadAuthorNames(orm, workBBIDs);
-			const authorsDataGroupedByWorkBBID = groupBy(authorsData, 'workbbid');
-			entities = addAuthorsDataToWorks(authorsDataGroupedByWorkBBID, entities);
+			entities = await attachAuthorsToWorks(entities, orm);
 		}
 		const props = generateProps(req, res, {
 			collection,
@@ -192,7 +196,10 @@ router.get('/:collectionId/paginate', auth.isAuthenticatedForCollectionView, asy
 			addedAt: item.added_at,
 			...await orm.func.entity.getEntity(orm, collection.entityType, item.bbid, relations)
 		}));
-		const entities = await Promise.all(entitiesPromise);
+		let entities = await Promise.all(entitiesPromise);
+		if (collection.entityType === 'Work') {
+			entities = await attachAuthorsToWorks(entities, orm);
+		}
 		res.send(entities);
 	}
 	catch (err) {
