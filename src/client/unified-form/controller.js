@@ -9,7 +9,7 @@ import {Provider} from 'react-redux';
 import React from 'react';
 import ReduxThunk from 'redux-thunk';
 import UnifiedForm from './unified-form';
-import createDebounce from 'redux-debounce';
+import createDebounceMiddleware from '../helpers/debounce-middleware';
 import {fromJS} from 'immutable';
 import {hydrateRoot} from 'react-dom/client';
 import {validateForm as validateEditionForm} from '../entity-editor/validators/edition';
@@ -27,7 +27,7 @@ const {initialState, ...rest} = props;
 
 
 const rootReducer = createRootReducer();
-const debouncer = createDebounce({keystroke: KEYSTROKE_DEBOUNCE_TIME});
+const debouncer = createDebounceMiddleware(KEYSTROKE_DEBOUNCE_TIME);
 const composeEnhancers = shouldDevToolsBeInjected() ?
 	window.__REDUX_DEVTOOLS_EXTENSION_COMPOSE__ : compose;
 

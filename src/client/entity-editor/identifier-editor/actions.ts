@@ -85,7 +85,7 @@ export function removeIdentifierRow(rowId: number): Action {
  * within the editor should be updated with the provided value. Also
  * provides a suggestion for the identifier type based on the provided value,
  * if this is possible and it has not already been set. The action is marked to
- * be debounced by the keystroke debouncer defined for redux-debounce.
+ * be debounced by the keystroke debounce middleware.
  *
  * @param {number} rowId - The ID of the row in the identifier editor to update.
  * @param {string} value - The new value to be used for the identifier value.

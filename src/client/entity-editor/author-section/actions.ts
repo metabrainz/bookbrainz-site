@@ -70,7 +70,7 @@ export function updateType(newTypeId: number | null | undefined): Action {
 /**
  * Produces an action indicating that the begin date for the author being
  * edited should be updated with the provided value. The action is marked to be
- * debounced by the keystroke debouncer defined for redux-debounce.
+ * debounced by the keystroke debounce middleware.
  *
  * @param {string} newBeginDate - The new value to be used for the begin date.
  * @returns {Action} The resulting UPDATE_BEGIN_DATE action.
@@ -100,7 +100,7 @@ export function updateBeginArea(newBeginArea: Area | null | undefined): Action {
 /**
  * Produces an action indicating that the end date for the author being
  * edited should be updated with the provided value. The action is marked to be
- * debounced by the keystroke debouncer defined for redux-debounce.
+ * debounced by the keystroke debounce middleware.
  *
  * @param {string} newEndDate - The new value to be used for the end date.
  * @returns {Action} The resulting UPDATE_END_DATE action.

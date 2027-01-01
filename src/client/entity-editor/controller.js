@@ -33,7 +33,7 @@ import Layout from '../containers/layout';
 import {Provider} from 'react-redux';
 import React from 'react';
 import ReduxThunk from 'redux-thunk';
-import createDebounce from 'redux-debounce';
+import createDebounceMiddleware from '../helpers/debounce-middleware';
 import {fromJS} from 'immutable';
 import {hydrateRoot} from 'react-dom/client';
 
@@ -51,7 +51,7 @@ const {initialState, ...rest} = props;
 
 const isMerge = Boolean(props.mergingEntities);
 const rootReducer = createRootReducer(props.entityType, isMerge);
-const debouncer = createDebounce({keystroke: KEYSTROKE_DEBOUNCE_TIME});
+const debouncer = createDebounceMiddleware(KEYSTROKE_DEBOUNCE_TIME);
 const composeEnhancers = shouldDevToolsBeInjected() ?
 	window.__REDUX_DEVTOOLS_EXTENSION_COMPOSE__ : compose;
 

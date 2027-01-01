@@ -100,7 +100,6 @@
     "react-tooltip": "^6.0.12",
     "redis": "^4.7.1",
     "redux": "^4.2.1",
-    "redux-debounce": "^1.0.1",
     "redux-immutable": "^4.0.0",
     "redux-thunk": "^2.4.2",
     "serve-favicon": "^2.5.1",
