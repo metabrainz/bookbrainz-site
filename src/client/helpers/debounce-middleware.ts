@@ -6,6 +6,10 @@ import type {AnyAction, Middleware} from 'redux';
  * case the later one can safely replace the earlier one.
  * Rows of the alias and identifier editors share an action type and are told
  * apart by the row ID in their payload.
+ * Two actions of the same type without a row ID are assumed to update the
+ * same field. A debounced action which tells its fields apart in another way
+ * (e.g. by an `id`) has to be handled here, otherwise its updates replace
+ * each other.
  *
  * @param {AnyAction} first - A debounced action.
  * @param {AnyAction} second - Another debounced action.
@@ -26,6 +30,10 @@ function isSameField(first: AnyAction, second: AnyAction): boolean {
  * Any other action (including thunks such as the form submission) lets the
  * waiting action through first, so no update is lost and the order of actions
  * is preserved.
+ *
+ * This middleware has to come before redux-thunk in `applyMiddleware`,
+ * otherwise thunks are run before it sees them and the form can be submitted
+ * while an update is still waiting.
  *
  * @param {number} wait - The time to wait in milliseconds.
  * @returns {Middleware} The resulting debounce middleware.

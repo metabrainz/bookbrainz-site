@@ -18,10 +18,19 @@ function reducer(state = {}, action) {
 }
 describe('debounce middleware', () => {
 	let clock;
+	let received;
 	let store;
 	beforeEach(() => {
 		clock = useFakeTimers();
-		store = createStore(reducer, applyMiddleware(createDebounceMiddleware(WAIT), thunk));
+		received = [];
+		// Records every action which gets past the debounce middleware
+		function recorder() {
+			return (next) => (action) => {
+				received.push(action);
+				return next(action);
+			};
+		}
+		store = createStore(reducer, applyMiddleware(createDebounceMiddleware(WAIT), thunk, recorder));
 	});
 	afterEach(() => {
 		clock.restore();
@@ -64,5 +73,26 @@ describe('debounce middleware', () => {
 
 		clock.tick(WAIT);
 		expect(store.getState()).to.deep.equal({UPDATE_ALIAS_NAME: {rowId: 1, value: 'second'}});
+	});
+	it('should let a waiting update through before any other action, and only once', () => {
+		store.dispatch(debounced('UPDATE_NAME', 'Dune'));
+		store.dispatch({type: 'SHOW_ALIAS_EDITOR'});
+		expect(received).to.deep.equal([
+			debounced('UPDATE_NAME', 'Dune'),
+			{type: 'SHOW_ALIAS_EDITOR'}
+		]);
+
+		clock.tick(WAIT);
+		expect(received).to.have.lengthOf(2);
+	});
+	it('should restart the wait when the same field is updated again', () => {
+		store.dispatch(debounced('UPDATE_NAME', 'D'));
+		clock.tick(WAIT - 50);
+		store.dispatch(debounced('UPDATE_NAME', 'Du'));
+		clock.tick(WAIT - 50);
+		expect(received).to.deep.equal([]);
+
+		clock.tick(50);
+		expect(received).to.deep.equal([debounced('UPDATE_NAME', 'Du')]);
 	});
 });
