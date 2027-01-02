@@ -148,7 +148,7 @@ import workRouter from './routes/work';
  *         resultCount:
  *           type: number
  *           example: 1
- *           totalCount:
+ *         totalCount:
  *           type: number
  *           example: 1
  *         searchResult:
