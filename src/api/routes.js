@@ -120,7 +120,7 @@ import workRouter from './routes/work';
  *           example: '2e5f49a8-6a38-4cc7-97c7-8e624e1fc2c1'
  *         entityType:
  *           type: string
- *           example: 'author'
+ *           example: 'Author'
  *         defaultAlias:
  *           type: object
  *           properties:
@@ -145,7 +145,10 @@ import workRouter from './routes/work';
  *     SearchResultModel:
  *       type: object
  *       properties:
- *         searchCount:
+ *         resultCount:
+ *           type: number
+ *           example: 1
+ *           totalCount:
  *           type: number
  *           example: 1
  *         searchResult:
