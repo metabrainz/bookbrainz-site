@@ -29,7 +29,7 @@ export type Action = {
 /**
  * Produces an action indicating that the annotation for the editing form
  * should be updated with the provided value. The action is marked to be
- * debounced by the keystroke debouncer defined for redux-debounce.
+ * debounced by the keystroke debounce middleware.
  *
  * @param {string} value - The new value to be used for the revision note.
  * @returns {Action} The resulting UPDATE_ANNOTATION action.

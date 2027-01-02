@@ -88,7 +88,7 @@ export function updateFormat(newFormatId: number | null | undefined): Action {
 /**
  * Produces an action indicating that the release date for the edition
  * should be updated with the provided value. The action is marked to be
- * debounced by the keystroke debouncer defined for redux-debounce.
+ * debounced by the keystroke debounce middleware.
  *
  * @param {string} newReleaseDate - The new value to be used for the release
  *                 date.
@@ -202,7 +202,7 @@ export function updateEditionGroup(newEditionGroup: EditionGroup | null): Action
 /**
  * Produces an action indicating that the weight for the edition
  * should be updated with the provided value. The action is marked to be
- * debounced by the keystroke debouncer defined for redux-debounce.
+ * debounced by the keystroke debounce middleware.
  *
  * @param {number} value - The new value to be used for the edition weight.
  * @returns {Action} The resulting UPDATE_WEIGHT action.
@@ -218,7 +218,7 @@ export function debouncedUpdateWeight(value: number | null | undefined): Action 
 /**
  * Produces an action indicating that the number of pages for the edition
  * should be updated with the provided value. The action is marked to be
- * debounced by the keystroke debouncer defined for redux-debounce.
+ * debounced by the keystroke debounce middleware.
  *
  * @param {number} value - The new value to be used for the number of pages.
  * @returns {Action} The resulting UPDATE_PAGES action.
@@ -234,7 +234,7 @@ export function debouncedUpdatePages(value: number | null | undefined): Action {
 /**
  * Produces an action indicating that the width for the edition
  * should be updated with the provided value. The action is marked to be
- * debounced by the keystroke debouncer defined for redux-debounce.
+ * debounced by the keystroke debounce middleware.
  *
  * @param {number} value - The new value to be used for the width.
  * @returns {Action} The resulting UPDATE_WIDTH action.
@@ -250,7 +250,7 @@ export function debouncedUpdateWidth(value: number | null | undefined): Action {
 /**
  * Produces an action indicating that the height for the edition
  * should be updated with the provided value. The action is marked to be
- * debounced by the keystroke debouncer defined for redux-debounce.
+ * debounced by the keystroke debounce middleware.
  *
  * @param {number} value - The new value to be used for the height.
  * @returns {Action} The resulting UPDATE_HEIGHT action.
@@ -266,7 +266,7 @@ export function debouncedUpdateHeight(value: number | null | undefined): Action 
 /**
  * Produces an action indicating that the depth for the edition
  * should be updated with the provided value. The action is marked to be
- * debounced by the keystroke debouncer defined for redux-debounce.
+ * debounced by the keystroke debounce middleware.
  *
  * @param {number} value - The new value to be used for the depth.
  * @returns {Action} The resulting UPDATE_DEPTH action.

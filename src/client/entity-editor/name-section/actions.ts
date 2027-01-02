@@ -66,7 +66,7 @@ export function updateSortNameField(newSortName: string): Action {
 /**
  * Produces an action indicating that the name for the entity being edited
  * should be updated with the provided value. The action is marked to be
- * debounced by the keystroke debouncer defined for redux-debounce.
+ * debounced by the keystroke debounce middleware.
  *
  * @param {string} newName - The new value to be used for the name.
  * @returns {Action} The resulting UPDATE_NAME_FIELD action.
@@ -82,7 +82,7 @@ export function debouncedUpdateNameField(newName: string): Action {
 /**
  * Produces an action indicating that the sort name for the entity being edited
  * should be updated with the provided value. The action is marked to be
- * debounced by the keystroke debouncer defined for redux-debounce.
+ * debounced by the keystroke debounce middleware.
  *
  * @param {string} newSortName - The new value to be used for the sort name.
  * @returns {Action} The resulting UPDATE_SORT_NAME_FIELD action.
@@ -112,7 +112,7 @@ export function updateLanguageField(newLanguageId: number | null | undefined): A
 /**
  * Produces an action indicating that the disambiguation for the entity being
  * edited should be updated with the provided value. The action is marked to be
- * debounced by the keystroke debouncer defined for redux-debounce.
+ * debounced by the keystroke debounce middleware.
  *
  * @param {string} newDisambiguation - The new value to be used for the
  *        disambiguation.

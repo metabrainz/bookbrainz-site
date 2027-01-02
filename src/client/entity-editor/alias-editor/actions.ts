@@ -36,8 +36,7 @@ export type Action = {
 /**
  * Produces an action indicating that the name for a particular alias within
  * the editor should be updated with the provided value. The action is
- * marked to be debounced by the keystroke debouncer defined for
- * redux-debounce.
+ * marked to be debounced by the keystroke debounce middleware.
  *
  * @param {number} rowId - The ID of the row in the alias editor to update.
  * @param {string} value - The new value to be used for the alias name.
@@ -57,8 +56,7 @@ export function debouncedUpdateAliasName(rowId: number, value: string): Action {
 /**
  * Produces an action indicating that the sort name for a particular alias
  * within the editor should be updated with the provided value. The action is
- * marked to be debounced by the keystroke debouncer defined for
- * redux-debounce.
+ * marked to be debounced by the keystroke debounce middleware.
  *
  * @param {number} rowId - The ID of the row in the alias editor to update.
  * @param {string} value - The new value to be used for the alias sort name.
