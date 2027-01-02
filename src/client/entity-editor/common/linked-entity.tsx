@@ -19,7 +19,8 @@
 
 import * as PropTypes from 'prop-types';
 import * as React from 'react';
-import {kebabCase as _kebabCase, has, isFunction} from 'lodash';
+import {kebabCase as _kebabCase, has, isFunction, omit} from 'lodash';
+import EntityTypeBadge from './entity-type-badge';
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
 import {faExternalLinkAlt} from '@fortawesome/free-solid-svg-icons';
 import {genEntityIconHTMLElement} from '../../helpers/entity';
@@ -32,13 +33,15 @@ class LinkedEntity extends React.Component<any, any> {
 		className: PropTypes.string,
 		data: PropTypes.object.isRequired,
 		innerProps: PropTypes.object,
-		onSelect: PropTypes.func
+		onSelect: PropTypes.func,
+		showEntityType: PropTypes.bool
 	};
 
 	static defaultProps = {
 		className: '',
 		innerProps: null,
-		onSelect: null
+		onSelect: null,
+		showEntityType: false
 	};
 
 	constructor(props) {
@@ -82,6 +85,11 @@ class LinkedEntity extends React.Component<any, any> {
 	render() {
 		const option = this.getSafeOptionValue(this.props.data);
 		const {disambiguation, text, type, unnamedText, language, authors, __isNew__} = option;
+		const {showEntityType} = this.props;
+		const domProps = omit(
+			this.props,
+			['className', 'data', 'innerProps', 'onSelect', 'showEntityType']
+		);
 		const nameComponent = text || <i>{unnamedText}</i>;
 		const externalLinkComponent = !__isNew__ &&
 				<a onClick={this.handleChildEvent}>
@@ -90,11 +98,12 @@ class LinkedEntity extends React.Component<any, any> {
 		return (
 			<div
 				className={this.props.className}
-				onClick={this.handleParentEvent} {...this.props}
+				onClick={this.handleParentEvent} {...domProps}
 			>
 				{
 					!__isNew__ && type && genEntityIconHTMLElement(type)
 				}
+				{showEntityType && !__isNew__ && <EntityTypeBadge entityType={type}/>}
 				&nbsp;
 				{nameComponent}
 				{disambiguation &&
