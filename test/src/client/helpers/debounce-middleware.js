@@ -1,5 +1,7 @@
 import {applyMiddleware, createStore} from 'redux';
 import createDebounceMiddleware from '../../../../src/client/helpers/debounce-middleware';
+import {debounceUpdateAnnotation} from '../../../../src/client/entity-editor/annotation-section/actions';
+import {debounceUpdateRevisionNote} from '../../../../src/client/entity-editor/submission-section/actions';
 import {expect} from 'chai';
 import thunk from 'redux-thunk';
 import {useFakeTimers} from 'sinon';
@@ -94,5 +96,19 @@ describe('debounce middleware', () => {
 
 		clock.tick(50);
 		expect(received).to.deep.equal([debounced('UPDATE_NAME', 'Du')]);
+	});
+	it('should also hold back actions which carry their data in `value` instead of `payload`', () => {
+		// The annotation and the revision note are the only debounced actions of this kind
+		const annotationUpdate = debounceUpdateAnnotation('Some annotation');
+		const revisionNoteUpdate = debounceUpdateRevisionNote('Some note');
+
+		store.dispatch(annotationUpdate);
+		expect(received).to.deep.equal([]);
+
+		store.dispatch(revisionNoteUpdate);
+		expect(received).to.deep.equal([annotationUpdate]);
+
+		clock.tick(WAIT);
+		expect(received).to.deep.equal([annotationUpdate, revisionNoteUpdate]);
 	});
 });
