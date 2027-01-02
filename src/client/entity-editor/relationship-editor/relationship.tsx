@@ -27,19 +27,38 @@ import {getEntityLink} from '../../../common/helpers/utils';
 import {useTranslation} from 'react-i18next';
 
 
+function isSameEntity(entityA: _Entity | null | undefined, entityB: _Entity | null | undefined): boolean {
+	if (!entityA || !entityB || entityA.isPlaceholder || entityB.isPlaceholder) {
+		return false;
+	}
+	return entityA.bbid === entityB.bbid;
+}
+
 function getEntityObjectForDisplay(entity: _Entity, makeLink: boolean, translate: any) {
-	const link = makeLink && entity.bbid &&
+	const link = !entity.isPlaceholder && makeLink && entity.bbid &&
 		getEntityLink({bbid: entity.bbid, type: entity.type});
 	let disambiguation = _.get(entity, ['disambiguation']);
 	if (_.has(disambiguation, 'comment')) {
 		disambiguation = disambiguation.comment;
 	}
+	const entityTypeLabel = entity.type ?
+		translate(`common.entityType.${_.camelCase(entity.type)}`) :
+		translate('entityEditor.relationship.newEntity');
+	let unnamedText: string;
+	if (entity.isPlaceholder) {
+		unnamedText = `<${entityTypeLabel}>`;
+	}
+	else {
+		unnamedText = entity.bbid ?
+			translate('common.unnamed') :
+			translate('entityEditor.relationship.newEntity');
+	}
 	return {
 		disambiguation,
 		link,
-		text: _.get(entity, ['defaultAlias', 'name']),
+		text: entity.isPlaceholder ? null : _.get(entity, ['defaultAlias', 'name']),
 		type: entity.type,
-		unnamedText: entity.bbid ? translate('common.unnamed') : translate('entityEditor.relationship.newEntity')
+		unnamedText
 	};
 }
 
@@ -64,8 +83,7 @@ function Relationship({Parent = React.Fragment, ...props}: RelationshipProps) {
 	const {t: translate} = useTranslation();
 	const {depth, description, id, linkPhrase, reverseLinkPhrase} = relationshipType;
 
-	const reversed = contextEntity &&
-		(_.get(contextEntity, 'bbid') === _.get(targetEntity, 'bbid'));
+	const reversed = isSameEntity(contextEntity, targetEntity);
 
 	const sourceObject = getEntityObjectForDisplay(
 		reversed ? targetEntity : sourceEntity, link, translate

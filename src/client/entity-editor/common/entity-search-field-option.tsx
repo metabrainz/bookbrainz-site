@@ -54,6 +54,7 @@ type Props = {
 	languageOptions?: Array<{value: number, label: string}>,
 	onChange: (value: Record<string, unknown> | Record<string, unknown>[] | null) => void,
 	recentlyUsedEntityType?: SearchEntityTypes | SearchEntityTypes[] | null,
+	showEntityType?: boolean | null,
 	// eslint-disable-next-line id-length
 	t: TFunction,
 	tooltipText?: string | null,
@@ -79,7 +80,8 @@ class EntitySearchFieldOption extends React.Component<Props> {
 
 	state = {
 		inputValue: '',
-		lastSearchResults: null
+		lastSearchResults: null,
+		lastSearchType: null
 	};
 
 	componentWillUnmount() {
@@ -210,9 +212,10 @@ class EntitySearchFieldOption extends React.Component<Props> {
 				return [entityOption];
 			}
 		}
+		const requestType = this.props.type;
 		const response = await request.get('/search/autocomplete').query({
 			q: manipulatedQuery,
-			type: this.props.type
+			type: requestType
 		});
 		const isSameBBIDFilter = (entity) => entity.bbid !== this.props.bbid;
 		const combineFilters = (...filters) =>
@@ -243,7 +246,7 @@ class EntitySearchFieldOption extends React.Component<Props> {
 		else {
 			results = searchResults;
 		}
-		this.setState({lastSearchResults: results});
+		this.setState({lastSearchResults: results, lastSearchType: requestType});
 		return results;
 	}
 
@@ -309,8 +312,15 @@ class EntitySearchFieldOption extends React.Component<Props> {
 		);
 		const SelectWrapper = this.props.SelectWrapper ?? ImmutableAsyncSelect;
 		const baseOptions = this.props.recentlyUsedEntityType ? this.getDefaultOptions() : true;
-		const defaultOpts = this.state.inputValue && this.state.lastSearchResults ?
+		const hasMatchingLastResults = Boolean(
+			this.state.inputValue &&
+			this.state.lastSearchResults &&
+			_.isEqual(this.state.lastSearchType, this.props.type)
+		);
+		const defaultOpts = hasMatchingLastResults ?
 			this.state.lastSearchResults : baseOptions;
+		const showEntityType = this.props.showEntityType ??
+			(Array.isArray(this.props.type) && this.props.type.length > 1);
 		const wrappedSelect = (
 			<SelectWrapper
 				{...this.props}
@@ -331,6 +341,7 @@ class EntitySearchFieldOption extends React.Component<Props> {
 				innerRef={this.selectRef}
 				inputValue={this.state.inputValue}
 				loadOptions={this.loadOptions}
+				showEntityType={showEntityType}
 				onInputChange={this.handleInputChange}
 			/>
 		);
@@ -362,6 +373,7 @@ EntitySearchFieldOption.defaultProps = {
 	label: '',
 	languageOptions: [],
 	recentlyUsedEntityType: null,
+	showEntityType: null,
 	tooltipText: null,
 	value: null
 };

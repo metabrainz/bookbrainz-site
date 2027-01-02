@@ -31,6 +31,7 @@ import {
 import type {
 	Entity,
 	EntityType,
+	RelationshipDirection,
 	RelationshipType,
 	RelationshipWithLabel,
 	Attribute as _Attribute,
@@ -60,76 +61,64 @@ function isValidRelationship(relationship: _Relationship) {
 	);
 }
 
-export function generateRelationshipSelection(
-	relationshipTypes: Array<RelationshipType>,
-	entityA: Entity,
-	entityB: Entity
-): Array<RelationshipWithLabel> {
-	const forwardRelationships = relationshipTypes.map(
-		(relationshipType) => ({
-			label: relationshipType.linkPhrase,
-			relationshipType,
-			sourceEntity: entityA,
-			targetEntity: entityB
-		})
-	);
-	const reverseRelationships = relationshipTypes.map(
-		(relationshipType) => ({
-			label: relationshipType.linkPhrase,
-			relationshipType,
-			sourceEntity: entityB,
-			targetEntity: entityA
-		})
-	);
-
-	const candidateRelationships = [
-		...forwardRelationships,
-		...reverseRelationships
-	];
-
-	const validRels = candidateRelationships.filter(isValidRelationship);
-	if (!validRels.length) {
-		return validRels;
+function isBaseEntityMatch(candidate: Entity | null | undefined, baseEntity: Entity): boolean {
+	if (!candidate || candidate.isPlaceholder) {
+		return false;
 	}
-	// Sort by childOrder then group by parentId
-	const sortedRelationships = _.sortBy(validRels, [
-		'relationshipType.childOrder',
-		'relationshipType.id'
-	]);
-	// Build a lookup map of relationships by parentId for faster recursion
-	const childrenLookup = _.groupBy(sortedRelationships, 'relationshipType.parentId');
+	if (candidate === baseEntity) {
+		return true;
+	}
+	if (typeof baseEntity.bbid !== 'undefined') {
+		return candidate.bbid === baseEntity.bbid;
+	}
+	return typeof candidate.bbid === 'undefined';
+}
 
-	const relationshipSelection: Array<RelationshipWithLabel> = [];
+function getRelationshipDirection(
+	relationship: _Relationship,
+	baseEntity: Entity
+): RelationshipDirection {
+	return isBaseEntityMatch(relationship.sourceEntity, baseEntity) ? 'forward' : 'reverse';
+}
 
-	// recursively build relationship tree using depth prop
-	const buildLevel = (parentId: number | null, depth: number) => {
-		const children = childrenLookup[String(parentId)] || [];
+function getExpectedOtherEntityType(
+	relationshipType: RelationshipType,
+	direction: RelationshipDirection
+): EntityType {
+	return direction === 'forward' ?
+		relationshipType.targetEntityType :
+		relationshipType.sourceEntityType;
+}
 
-		children.forEach(rel => {
-			rel.relationshipType.depth = depth;
-			relationshipSelection.push(rel);
-
-			// Recurse down one level
-			buildLevel(rel.relationshipType.id, depth + 1);
-		});
+function createPlaceholderEntity(entityType: EntityType): Entity {
+	return {
+		defaultAlias: {
+			name: ''
+		},
+		isPlaceholder: true,
+		type: entityType
 	};
+}
 
-	// Start building the tree with root rels (parentId = null)
-	buildLevel(null, 0);
-
-	return relationshipSelection;
+function filterSeriesRelationshipTypes(
+	relationshipTypes: Array<RelationshipType>,
+	baseEntity: Entity
+): Array<RelationshipType> {
+	if (baseEntity.type === 'Series') {
+		// When the base entity is Series, remove relationship type 70 - 74.
+		// These relationships are managed via the series editor rather than the relationship modal.
+		return relationshipTypes.filter(
+			(relationshipType) => !(relationshipType.id > 69 && relationshipType.id < 75)
+		);
+	}
+	return relationshipTypes;
 }
 
 function getValidOtherEntityTypes(
 	relTypes: Array<RelationshipType>,
 	baseEntity: Entity
 ) {
-	let relationshipTypes = relTypes;
-	if (baseEntity.type === 'Series') {
-		// When the base entity is Series, remove relationship type 70 - 74.
-		// We don't want to generate entity types corresponding to these relationship type.
-		relationshipTypes = relationshipTypes.filter(relationshipType => !(relationshipType.id > 69 && relationshipType.id < 75));
-	}
+	const relationshipTypes = filterSeriesRelationshipTypes(relTypes, baseEntity);
 	const validEntityTypes = relationshipTypes.map((relationshipType) => {
 		if (relationshipType.deprecated === true) {
 			return null;
@@ -146,10 +135,83 @@ function getValidOtherEntityTypes(
 	return _.uniq(_.compact(validEntityTypes)).sort();
 }
 
+export function generateRelationshipSelection(
+	relationshipTypes: Array<RelationshipType>,
+	entityA: Entity,
+	entityB?: Entity | null
+): Array<RelationshipWithLabel> {
+	const availableRelationshipTypes = filterSeriesRelationshipTypes(relationshipTypes, entityA);
+	const targetCandidates: Array<Entity> = entityB && entityB.type ?
+		[entityB] :
+		getValidOtherEntityTypes(availableRelationshipTypes, entityA).map(createPlaceholderEntity);
+
+	const candidateRelationships = targetCandidates.flatMap((otherEntity) => {
+		const forwardRelationships = availableRelationshipTypes.map(
+			(relationshipType) => ({
+				label: relationshipType.linkPhrase,
+				relationshipType,
+				sourceEntity: entityA,
+				targetEntity: otherEntity
+			})
+		);
+		const reverseRelationships = availableRelationshipTypes.map(
+			(relationshipType) => ({
+				label: relationshipType.linkPhrase,
+				relationshipType,
+				sourceEntity: otherEntity,
+				targetEntity: entityA
+			})
+		);
+
+		return [
+			...forwardRelationships,
+			...reverseRelationships
+		];
+	});
+
+	const validRels = candidateRelationships.filter(isValidRelationship);
+	if (!validRels.length) {
+		return validRels;
+	}
+	// Sort by childOrder then group by parentId
+	const sortedRelationships = _.sortBy(validRels, [
+		'relationshipType.childOrder',
+		'relationshipType.id'
+	]);
+	// Build a lookup map of relationships by parentId for faster recursion
+	const childrenLookup = _.groupBy(sortedRelationships, 'relationshipType.parentId');
+
+	const relationshipSelection: Array<RelationshipWithLabel> = [];
+
+	// recursively build relationship tree using depth prop without mutating input relationshipTypes
+	const buildLevel = (parentId: number | null, depth: number) => {
+		const children = childrenLookup[String(parentId)] || [];
+
+		children.forEach(rel => {
+			relationshipSelection.push({
+				...rel,
+				relationshipType: {
+					...rel.relationshipType,
+					depth
+				}
+			});
+
+			// Recurse down one level
+			buildLevel(rel.relationshipType.id, depth + 1);
+		});
+	};
+
+	// Start building the tree with root rels (parentId = null)
+	buildLevel(null, 0);
+
+	return relationshipSelection;
+}
+
 type EntitySearchResult = {
 	text: string,
 	id: string,
 	value: string | number,
+	disambiguation?: string | null,
 	type: EntityType
 };
 
@@ -170,6 +232,7 @@ type RelationshipModalState = {
 	attributeSetId: number | null,
 	isAdded: boolean,
 	isRemoved: boolean,
+	relationshipDirection?: RelationshipDirection | null,
 	relationshipType?: RelationshipType | null | undefined,
 	relationship?: _Relationship | null | undefined,
 	targetEntity?: EntitySearchResult | null | undefined,
@@ -181,7 +244,7 @@ type RelationshipModalState = {
 function getInitState(
 	baseEntity: Entity, initRelationship: _Relationship | null | undefined
 ): RelationshipModalState {
-	if (_.isNull(initRelationship)) {
+	if (_.isNull(initRelationship) || typeof initRelationship === 'undefined') {
 		return {
 			attributeNumber: {attributeType: 2, value: {textValue: null}},
 			attributePosition: {attributeType: 1, value: {textValue: null}},
@@ -190,6 +253,7 @@ function getInitState(
 			isAdded: true,
 			isRemoved: false,
 			relationship: null,
+			relationshipDirection: null,
 			relationshipType: null,
 			targetEntity: null
 		};
@@ -201,7 +265,8 @@ function getInitState(
 	const baseEntityBBID = _.get(baseEntity, ['bbid']);
 	const sourceEntityBBID = _.get(sourceEntity, ['bbid']);
 
-	const [otherEntity, thisEntity] = baseEntityBBID === sourceEntityBBID ?
+	const isForward = baseEntityBBID === sourceEntityBBID;
+	const [otherEntity, thisEntity] = isForward ?
 		[targetEntity, sourceEntity] : [sourceEntity, targetEntity];
 
 	/* If one of the entities is being created,
@@ -235,8 +300,32 @@ function getInitState(
 		isAdded: true,
 		isRemoved: false,
 		relationship: initRelationship,
+		relationshipDirection: isForward ? 'forward' : 'reverse',
 		relationshipType: _.get(initRelationship, ['relationshipType']),
 		targetEntity: searchFormatOtherEntity
+	};
+}
+
+function buildRelationshipWithTarget(
+	relationshipType: RelationshipType,
+	direction: RelationshipDirection,
+	baseEntity: Entity,
+	targetEntity: EntitySearchResult | null | undefined
+): RelationshipWithLabel {
+	const otherEntity: Entity = targetEntity ? {
+		bbid: targetEntity.id,
+		defaultAlias: {
+			name: targetEntity.text
+		},
+		disambiguation: targetEntity.disambiguation,
+		type: targetEntity.type
+	} : createPlaceholderEntity(getExpectedOtherEntityType(relationshipType, direction));
+
+	return {
+		label: relationshipType.linkPhrase,
+		relationshipType,
+		sourceEntity: direction === 'forward' ? baseEntity : otherEntity,
+		targetEntity: direction === 'forward' ? otherEntity : baseEntity
 	};
 }
 
@@ -279,20 +368,69 @@ class RelationshipModal
 		this.state = getInitState(props.baseEntity, props.initRelationship);
 	}
 
-	handleEntityChange = (value: EntitySearchResult) => {
-		RecentlyUsed.addItemToRecentlyUsed(value);
+	handleEntityChange = (value: EntitySearchResult | null) => {
+		if (value) {
+			RecentlyUsed.addItemToRecentlyUsed(value);
+		}
+
+		const {relationshipDirection, relationshipType} = this.state;
+		if (relationshipType && relationshipDirection) {
+			const expectedOtherType = getExpectedOtherEntityType(
+				relationshipType, relationshipDirection
+			);
+			const isCompatible = !value || value.type === expectedOtherType;
+			if (isCompatible) {
+				this.setState({
+					relationship: buildRelationshipWithTarget(
+						relationshipType,
+						relationshipDirection,
+						this.props.baseEntity,
+						value
+					),
+					targetEntity: value
+				});
+				return;
+			}
+		}
+
 		this.setState({
+			attributeNumber: {attributeType: 2, value: {textValue: null}},
+			attributePosition: {attributeType: 1, value: {textValue: null}},
+			attributes: [],
 			relationship: null,
+			relationshipDirection: null,
 			relationshipType: null,
 			targetEntity: value
 		});
 	};
 
-	handleRelationshipTypeChange = (value: _Relationship) => {
-		this.setState({
+	handleRelationshipTypeChange = (value: _Relationship | null) => {
+		if (!value) {
+			this.setState({
+				attributeNumber: {attributeType: 2, value: {textValue: null}},
+				attributePosition: {attributeType: 1, value: {textValue: null}},
+				attributes: [],
+				relationship: null,
+				relationshipDirection: null,
+				relationshipType: null
+			});
+			return;
+		}
+
+		const direction = getRelationshipDirection(value, this.props.baseEntity);
+		const isSameType = this.state.relationshipType?.id === value.relationshipType.id;
+		this.setState((prevState) => ({
+			attributeNumber: isSameType ?
+				prevState.attributeNumber :
+				{attributeType: 2, value: {textValue: null}},
+			attributePosition: isSameType ?
+				prevState.attributePosition :
+				{attributeType: 1, value: {textValue: null}},
+			attributes: isSameType ? prevState.attributes : [],
 			relationship: value,
+			relationshipDirection: direction,
 			relationshipType: value.relationshipType
-		});
+		}));
 	};
 
 	handleNumberAttributeChange = ({target}) => {
@@ -308,14 +446,15 @@ class RelationshipModal
 
 	handleAdd = () => {
 		const {onAdd} = this.props;
-		if (onAdd) {
-			if (this.state.relationship) {
-				const {relationship} = this.state;
-				// Before adding a relationship, set all the attributes state value
-				// (ex: number, position etc) to attributes property of the relationship object.
-				relationship.attributes = setAttribute(this.state, this.state.relationshipType.attributeTypes);
-				onAdd(relationship);
-			}
+		if (onAdd && this.state.relationship && this.state.targetEntity) {
+			const {relationship} = this.state;
+			// Before adding a relationship, set all the attributes state value
+			// (ex: number, position etc) to attributes property of the relationship object.
+			relationship.attributes = setAttribute(
+				this.state,
+				this.state.relationshipType?.attributeTypes ?? []
+			);
+			onAdd(relationship);
 		}
 	};
 
@@ -329,24 +468,31 @@ class RelationshipModal
 	};
 
 	calculateProgressAmount() {
-		if (!this.state.targetEntity) {
-			return 1;
+		const hasTarget = Boolean(this.state.targetEntity);
+		const hasRelationshipType = Boolean(this.state.relationshipType);
+
+		if (hasTarget && hasRelationshipType) {
+			return 100;
 		}
 
-		if (!this.state.relationshipType) {
+		if (hasTarget || hasRelationshipType) {
 			return 50;
 		}
 
-		return 100;
+		return 1;
 	}
 
 	renderEntitySelect() {
 		const {baseEntity, relationshipTypes, t: translate} = this.props;
-		const {targetEntity} = this.state;
-		const types = getValidOtherEntityTypes(relationshipTypes, baseEntity);
-		if (!types.length) {
+		const {relationshipDirection, relationshipType, targetEntity} = this.state;
+		const allValidTypes = getValidOtherEntityTypes(relationshipTypes, baseEntity);
+		if (!allValidTypes.length) {
 			return null;
 		}
+		const expectedOtherType = relationshipType && relationshipDirection ?
+			getExpectedOtherEntityType(relationshipType, relationshipDirection) :
+			null;
+		const types = expectedOtherType ? [expectedOtherType] : allValidTypes;
 		const typesForDisplay = types.map(_.startCase);
 		const lastType = _.last(typesForDisplay);
 		const otherTypes = _.join(typesForDisplay.slice(0, -1), ', ');
@@ -354,7 +500,7 @@ class RelationshipModal
 			types: otherTypes.length ? `${otherTypes} or ${lastType}` : lastType
 		});
 
-		const link = targetEntity ? getEntityLink({bbid: targetEntity.id, type: targetEntity.type}) : '';
+		const link = targetEntity ? getEntityLink({bbid: targetEntity.id, type: targetEntity.type}) : null;
 		const openButton = (
 			<Button
 				disabled={!targetEntity}
@@ -384,6 +530,7 @@ class RelationshipModal
 				languageOptions={this.props.languageOptions}
 				name="entity"
 				recentlyUsedEntityType={types}
+				showEntityType={allValidTypes.length > 1}
 				type={types}
 				value={this.state.targetEntity}
 				onChange={this.handleEntityChange}
@@ -391,31 +538,26 @@ class RelationshipModal
 		);
 	}
 
-	getOptionValue(option) {
-		return option.selectedId;
-	}
+	getOptionValue = (option) => {
+		const direction = getRelationshipDirection(option, this.props.baseEntity);
+		return `${option.relationshipType?.id}-${direction}`;
+	};
 
 	renderRelationshipSelect() {
 		const {baseEntity, relationshipTypes, t: translate} = this.props;
 
-		const otherEntity = {
+		const otherEntity = this.state.targetEntity ? {
 			bbid: _.get(this.state, ['targetEntity', 'id']),
 			defaultAlias: {
 				name: _.get(this.state, ['targetEntity', 'text'])
 			},
 			disambiguation: _.get(this.state, ['targetEntity', 'disambiguation']),
 			type: _.get(this.state, ['targetEntity', 'type'])
-		};
+		} : null;
 
 		const relationships:_Relationship[] = generateRelationshipSelection(
 			relationshipTypes, baseEntity, otherEntity
 		);
-		if (baseEntity.type === 'Series') {
-			// When the base entity is Series, we need to remove relationshipType 70 - 74.
-			// As these relationships will be added via the series editor,
-			// we don't want to show them in the relationship modal.
-			_.remove(relationships, (relationship) => relationship.relationshipType.id > 69 && relationship.relationshipType.id < 75);
-		}
 
 		// The attribute types belonging to the relationship type
 		const attributeTypes = this.state.relationshipType ? this.state.relationshipType.attributeTypes : null;
@@ -430,12 +572,13 @@ class RelationshipModal
 			<Form.Group>
 				<Form.Label>{translate('common.relationship')}</Form.Label>
 				<ReactSelect
+					isClearable
 					classNamePrefix="react-select"
 					components={{Option: RelationshipSelect, SingleValue: RelationshipSelect}}
 					getOptionValue={this.getOptionValue}
-					isDisabled={!this.state.targetEntity}
 					name="relationshipType"
 					options={relationships}
+					placeholder={translate('entityEditor.relationshipModal.selectType')}
 					value={this.state.relationship}
 					onChange={this.handleRelationshipTypeChange}
 				/>

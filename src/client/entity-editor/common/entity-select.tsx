@@ -1,4 +1,5 @@
 import * as React from 'react';
+import EntityTypeBadge from './entity-type-badge';
 import {SingleValueProps} from 'react-select/src/components/SingleValue';
 import {components} from 'react-select';
 import {genEntityIconHTMLElement} from '../../helpers/entity';
@@ -8,11 +9,13 @@ function EntitySelect(
 	props:SingleValueProps<any>
 ) {
 	const {disambiguation, language, text, link, type, unnamedText} = props.data.value?.id ? props.data.value : props.data;
+	const showEntityType = Boolean((props.selectProps as {showEntityType?: boolean})?.showEntityType);
 	const nameComponent = text || <i>{unnamedText}</i>;
 	const contents = (
 		<components.SingleValue {...props}>{
 			type && genEntityIconHTMLElement(type)
 		}
+		{showEntityType && <EntityTypeBadge entityType={type}/>}
 		{nameComponent}
 		{
 			disambiguation &&

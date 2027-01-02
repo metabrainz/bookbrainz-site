@@ -18,11 +18,15 @@
 
 export type EntityType = string;
 
+export type RelationshipDirection = 'forward' | 'reverse';
+
 export type Entity = {
-	bbid: string,
+	bbid?: string,
 	defaultAlias?: {
 		name: string
 	},
+	disambiguation?: string | {comment?: string} | null,
+	isPlaceholder?: boolean,
 	type: EntityType
 };
 
